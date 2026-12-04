@@ -1,0 +1,2249 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,top=21mm,bottom=21mm,left=20mm,right=20mm,headheight=23pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{needspace}
+\usepackage{booktabs,longtable,array,tabularx,colortbl,calc}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{xurl}
+\usepackage{hyperref}
+
+\definecolor{GuideBlue}{HTML}{163B65}
+\definecolor{GuideAccent}{HTML}{1B75BB}
+\definecolor{GuideLight}{HTML}{EEF4FA}
+\definecolor{GuideLine}{HTML}{A9BCD0}
+\definecolor{CodeBack}{HTML}{F4F6F8}
+\definecolor{CodeRule}{HTML}{C7D1DC}
+\definecolor{CodeComment}{HTML}{397D54}
+\definecolor{CodeKeyword}{HTML}{8B2E5D}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=GuideBlue,
+  urlcolor=GuideAccent,
+  citecolor=GuideBlue,
+  pdftitle={Building a Four-Channel PDM MEMS Microphone with STM32 NUCLEO-H753ZI},
+  pdfsubject={Beginner guide from one microphone to a four-channel USB audio microphone},
+  pdfauthor={Deokho Kim}
+}
+\urlstyle{same}
+\Urlmuskip=0mu plus 2mu\relax
+\graphicspath{{media/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{GuideBlue}\textbf{Four-Channel PDM MEMS Microphone}}
+\fancyhead[R]{\small\color{gray}Electronics, firmware and mechanical build}
+\fancyfoot[C]{\small\color{gray}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{GuideLine}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\pagestyle{fancy}}
+
+\titleformat{\section}
+  {\Large\bfseries\color{GuideBlue}}
+  {\thesection}{0.7em}{}
+  [\vspace{0.15em}{\color{GuideLine}\titlerule}]
+\titleformat{\subsection}
+  {\large\bfseries\color{GuideBlue}}
+  {\thesubsection}{0.65em}{}
+\titlespacing*{\section}{0pt}{2.0ex plus .4ex minus .2ex}{1.0ex}
+\titlespacing*{\subsection}{0pt}{1.7ex plus .3ex minus .2ex}{0.7ex}
+\pretocmd{\section}{\FloatBarrier\Needspace{9\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{6\baselineskip}}{}{}
+
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.62em plus 0.15em minus 0.1em}
+\setlength{\emergencystretch}{2em}
+\setlength{\LTpre}{0.5em}
+\setlength{\LTpost}{0.7em}
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{GuideLine}
+\AtBeginEnvironment{longtable}{\small\rowcolors{2}{GuideLight}{white}}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.35em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.0em,itemsep=0.3em,topsep=0.3em}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=GuideBlue},
+  textfont=it,
+  justification=centering,
+  skip=6pt
+}
+
+\lstdefinestyle{EmbeddedC}{
+  language=C,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{CodeKeyword}\bfseries,
+  commentstyle=\color{CodeComment},
+  stringstyle=\color{GuideAccent},
+  backgroundcolor=\color{CodeBack},
+  rulecolor=\color{CodeRule},
+  frame=single,
+  framesep=5pt,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+  columns=fullflexible,
+  captionpos=t,
+  aboveskip=0.8em,
+  belowskip=0.9em
+}
+\lstset{style=EmbeddedC}
+
+\newtcolorbox{scopebox}{
+  enhanced,
+  colback=GuideLight,
+  colframe=GuideLine,
+  boxrule=0.7pt,
+  arc=2mm,
+  left=3mm,right=3mm,top=2.5mm,bottom=2.5mm
+}
+
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+
+\begin{document}
+\hypersetup{pageanchor=false}
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{0.5cm}
+  {\color{GuideBlue}\rule{\linewidth}{2pt}}\\[0.9cm]
+  {\Huge\bfseries\color{GuideBlue}Building a Four-Channel\\[0.18cm]
+   PDM MEMS Microphone}\\[0.55cm]
+  {\LARGE with STM32 NUCLEO-H753ZI}\\[0.55cm]
+  {\large From one verified microphone to a four-channel USB microphone\\
+   in a 3D-printed spherical housing}\\[0.7cm]
+  {\normalsize Deokho Kim\\
+   Advisor: Dr.~Samuel D. Bellows\\
+   Department of Electrical and Computer Engineering, University of Utah Asia Campus}
+
+  \vfill
+  \begin{center}
+    \includegraphics[width=0.95\textwidth]{media/image6.png}
+  \end{center}
+  \vfill
+
+  \begin{scopebox}
+    \textbf{Verified hardware:} NUCLEO-H753ZI and four MP34DT01-M PDM microphone modules\\
+    \textbf{Part I:} one microphone, PE9 clock, PE7 data, DFSDM Channel 2, Filter 0, circular DMA\\
+    \textbf{Part II:} four synchronized microphones streamed as a USB Audio Class microphone\\
+    \textbf{Part III:} SolidWorks design and 3D printing of the sphere, housings, stand and enclosure\\
+    \textbf{Verified result:} four 48 kHz, 16-bit tracks recorded in Audacity
+  \end{scopebox}
+
+  \vfill
+  {\small\color{gray}One channel verified: September 2026 \hfill Four-channel and mechanical edition: December 2026}
+  \\[0.25cm]{\color{GuideBlue}\rule{\linewidth}{2pt}}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section*{How To Use This Guide}
+\addcontentsline{toc}{section}{How To Use This Guide}
+
+The guide has three parts. \textbf{Part I} (Sections
+1--\ref{sec:part1-end}) builds and proves one microphone: DFSDM
+conversion, circular DMA and live audio values in STM32CubeIDE.
+\textbf{Part II} (Sections \ref{sec:part2-start}--\ref{sec:part2-end})
+extends the same design to four synchronized microphones and streams them
+to a PC as a normal USB microphone that Audacity can record.
+\textbf{Part III} (Sections \ref{sec:mech-overview}--\ref{sec:part3-end})
+explains how the sphere, microphone housings, stand and enclosure were
+designed in SolidWorks and 3D printed, so that the complete array can be
+rebuilt.
+
+Do Part I first, even if the goal is four channels. It checks the clock,
+one microphone and the DMA path on their own, so that any problem in
+Part II is clearly in the new layer. Every major stage ends with an
+expected result, so you can stop and check the system before adding
+another layer. Part III can be read at any time, but test-fit the
+microphone housing before printing the full sphere.
+
+Menu wording can change slightly between CubeMX versions. The exact
+electrical settings, pin names, clock values, generated .ioc entries,
+and C code in this guide are the permanent reference. If a future screen
+looks different, match those values instead of relying only on button
+position.
+
+\phantomsection
+\addcontentsline{toc}{section}{\textbf{Part I: One Verified Microphone}}
+\section{Purpose And Verified Result}
+
+The purpose of this build is to prove that one digital PDM microphone
+can deliver real sound data to the STM32H753. The STM32 supplies the
+microphone clock, receives its one-bit data stream, converts that stream
+into signed audio samples with DFSDM, and moves those samples into RAM
+with DMA.
+
+The verified result is visible in STM32CubeIDE Live Expressions. The DMA
+half and full counters continue increasing. The audio minimum, maximum,
+and peak values continue changing. Speaking or clapping near the
+microphone makes the peak value respond. This proves that the clock,
+microphone, data wire, DFSDM filter, DMA, interrupt callbacks, and
+processing code are operating together.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Milestone}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Meaning}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Status in this guide}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Board programs through ST-LINK & The IDE can build and download firmware
+& Verified \\
+DFSDM DMA counters increase & Conversions and DMA interrupts are active
+& Verified \\
+Minimum maximum and peak change & The incoming data is not constant &
+Verified \\
+Peak reacts to sound & The changing data comes from the microphone &
+Verified \\
+Four channels and USB audio & Built on this baseline & Part II \\
+\end{longtable}
+
+\clearpage\section{How The System Works}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\textwidth]{media/image1.png}
+  \caption{The clock path is separate from the audio data path}
+  \label{fig:signal-path}
+\end{figure}
+\FloatBarrier
+
+\subsection{Two Wires With Different Jobs}
+
+A PDM microphone needs a clock wire and a data wire. CLK is an output
+from the STM32 and an input to the microphone. DAT is an output from the
+microphone and an input to the STM32. Mixing up these directions makes
+the circuit difficult to understand, so remember this short rule: the
+board sends the rhythm on CLK, and the microphone answers with bits on
+DAT.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Wire}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Direction}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Signal in this build}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Job}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+CLK & STM32 to microphone & PE9 / D6 / DFSDM1\_CKOUT & Provides a 3.072
+MHz timing reference \\
+DAT & Microphone to STM32 & PE7 / D41 / DFSDM1\_DATIN2 & Carries the
+one-bit PDM stream \\
+\end{longtable}
+
+\subsection{What PDM Means}
+
+PDM means Pulse Density Modulation. The microphone sends only zeros and
+ones, but it sends them very quickly. A short region with many ones
+represents pressure in one direction. A region with fewer ones
+represents pressure in the other direction. One individual PDM bit is
+not a complete audio sample. The sound information appears in the
+average density of many nearby bits.
+
+The MP34DT01-M is a digital microphone, so DAT must never be treated
+like an analog voltage output. Do not connect DAT to an ADC input and do
+not feed an external analog signal generator into DAT. For a sound test,
+provide acoustic sound such as speech, a clap, or a tone from a speaker.
+
+\subsection{What DFSDM Does}
+
+DFSDM means Digital Filter for Sigma Delta Modulators. It is a hardware
+peripheral inside the STM32H753. In this project, DFSDM Channel 2
+receives the PDM bits from PE7. DFSDM Filter 0 combines many PDM bits
+with a SINC3 digital filter and produces signed multi-bit results that
+can be treated as audio samples.
+
+The filter oversampling ratio is 64. Therefore, one PCM result is
+produced for every 64 PDM clock periods. This operation is called
+decimation because the output has a much lower rate than the input.
+
+\textbf{Sample-rate relationship}
+
+PDM clock 3,072,000 bits per second\\
+Oversampling 64 PDM clock periods per result\\
+PCM rate 3,072,000 / 64 = 48,000 results per second
+
+\subsection{What DMA And The Cortex M7 Do}
+
+DMA means Direct Memory Access. It is a hardware data mover. Every time
+DFSDM Filter 0 produces a result, DMA places that 32-bit result into the
+next position of audio\_dma\_buffer. The Cortex-M7 CPU does not need to
+copy every result itself.
+
+The Cortex-M7 is the processor core that executes the C program. In this
+build it reacts when half of the DMA buffer is complete, removes the
+lower status bits from each DFSDM result, and calculates minimum,
+maximum, and peak values for debugging.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{media/image2.png}
+  \caption{DMA fills one half while the CPU can safely inspect the completed half}
+  \label{fig:dma-flow}
+\end{figure}
+\FloatBarrier
+
+\section{Hardware Required}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Item}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Quantity}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Exact use}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NUCLEO-H753ZI board & 1 & STM32H753 processor, DFSDM, DMA, ST-LINK
+debugger, LEDs, and female headers \\
+MP34DT01-M PDM microphone module & 1 & Five labelled connections: 3V,
+GND, SEL, CLK, and DAT \\
+Solderless breadboard & 1 & Holds the microphone module so its pins can
+be connected by row \\
+Male-to-male jumper wires & 5 & One male end goes into the breadboard
+and one into a Nucleo female header socket \\
+Data-capable micro USB cable & 1 & Connects the upper CN1 ST-LINK
+connector to the computer \\
+Windows computer & 1 & Runs STM32CubeMX and STM32CubeIDE \\
+\end{longtable}
+
+This guide assumes a microphone breakout or module with labelled pins,
+not a bare surface-mount microphone package. A bare MP34DT01-M cannot be
+inserted directly into a breadboard. It first needs a correctly designed
+printed circuit board and decoupling capacitor.
+
+\textbf{Power rule} Use the Nucleo 3V3 pin for microphone power. Do not
+use 5V unless the exact microphone module documentation explicitly says
+that its input includes regulation and 3.3 V logic-level protection.
+
+\section{Software Required And Why}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Software}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{What it does}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Version used for the verified build}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+STM32CubeMX & Creates the pin, clock, DFSDM, DMA, and project
+configuration & 6.18.1 \\
+STM32CubeIDE & Edits C, compiles, programs through ST-LINK, and shows
+live variables & 2.2.0 \\
+STM32Cube FW H7 & Provides HAL drivers, device definitions, startup
+files, and board support & V1.13.0 \\
+ST-LINK USB driver and server & Lets Windows and CubeIDE communicate
+with the on-board debugger & Installed with CubeIDE \\
+\end{longtable}
+
+\subsection{CubeMX And CubeIDE Are Different}
+
+STM32CubeMX is the hardware configuration tool. You tell it which board
+you have, which pins carry the microphone signals, what clock frequency
+is required, and how DFSDM and DMA should operate. CubeMX records these
+choices in a file ending in .ioc and generates initialization C code.
+
+STM32CubeIDE is the programming and debugging tool. It opens the
+generated project, lets you add your own C code, compiles all files into
+firmware, downloads that firmware through ST-LINK, and lets you watch
+variables while the processor is running.
+
+A useful mental model is that CubeMX designs the hardware setup, while
+CubeIDE builds and observes the running program. The .ioc file is the
+reusable recipe that connects the two tools.
+
+\section{Installing The STM32 Software}
+
+\subsection{Install STM32CubeMX}
+
+\begin{enumerate}
+  \item Open the official STM32CubeMX product page listed in Section 18.
+  \item Choose Get Software and download the Windows installer. ST may ask for a free account or email confirmation.
+  \item Extract the downloaded package before running it. Do not launch the installer from inside a compressed ZIP window.
+  \item Run the installer. Accept the license and keep the normal program components selected.
+  \item Start STM32CubeMX and confirm that the Home page and New Project option appear.
+\end{enumerate}
+
+\subsection{Install STM32CubeIDE}
+
+\begin{enumerate}
+  \item Open the official STM32CubeIDE product page listed in Section 18.
+  \item Download and extract the Windows installer.
+  \item Run the installer and keep the ST-LINK server, programmer, and USB-driver components selected.
+  \item Start STM32CubeIDE and choose a simple workspace path such as \path{C:\STM32_Workspace}.
+  \item Allow Windows to install STMicroelectronics USB drivers if permission is requested.
+\end{enumerate}
+
+\subsection{Install STM32Cube FW H7}
+
+The verified project uses STM32Cube FW\_H7 V1.13.0. CubeMX can download
+it automatically when code is generated. If a dialog says that the
+firmware package is not available in the repository and asks whether to
+download it, choose Yes and wait for completion.
+
+The package normally appears under the current Windows account in the
+STM32Cube repository. The exact folder location is less important than
+CubeMX showing V1.13.0 as available for the project. The DFSDM example
+folder may not appear in every package installation, so this guide does
+not depend on copying that example.
+
+\section{Understanding The Board And Pin Names}
+
+\subsection{Which USB Connector To Use}
+
+The NUCLEO-H753ZI has two micro USB connectors. Use the upper connector
+labelled ST-LINK USB connector CN1. It powers the board, programs the
+STM32, and supports debugging. The lower user USB connector CN13 is not
+used in this one-channel acquisition stage.
+
+When CubeIDE downloads firmware, the ST-LINK communication LED may
+switch between red and green quickly. That activity is normal. After the
+program is resumed, the user green LED can blink slowly as a simple sign
+that full DMA buffers are completing.
+
+\subsection{Board Labels And MCU Pin Names}
+
+The black headers are labelled with friendly board names such as D6 and
+D41. CubeMX uses the processor package names PE9 and PE7. Each pair
+below describes one electrical connection; it is not two different pins.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Board label}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{MCU pin}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{CubeMX function}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Connection}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D6 & PE9 & DFSDM1\_CKOUT & Microphone CLK \\
+D41 & PE7 & DFSDM1\_DATIN2 & Microphone DAT \\
+3V3 & Power rail & Not a peripheral function & Microphone 3V \\
+GND & Ground rail & Not a peripheral function & Microphone GND and
+SEL \\
+\end{longtable}
+
+Pins that look horizontally aligned on different connector rows are not
+automatically connected. Always follow the printed connector label and
+the board manual. Insert the jumper into the exact black female socket
+labelled D6 or D41, not into a nearby unsoldered ST morpho hole.
+
+All GND header pins belong to the same board ground when the board is
+powered normally. The microphone GND and SEL wires may therefore use two
+different Nucleo GND sockets.
+
+\section{Building The Breadboard Circuit}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{media/image3.png}
+  \caption{The microphone module is on a breadboard and five male-to-male jumpers reach the Nucleo female headers}
+  \label{fig:wiring}
+\end{figure}
+\FloatBarrier
+
+\subsection{Understand A Breadboard Row}
+
+On a normal solderless breadboard, each group of five holes on one side
+of the center gap is electrically connected. Place the microphone module
+so that its five pins occupy five different connected rows. For each
+microphone pin, insert the matching jumper into another hole in that
+same connected row. Do not put two different microphone pins into the
+same connected row.
+
+The long red and blue breadboard rails are often connected along only
+part of the board. This build does not require using those rails. Direct
+row-to-header jumpers are easier to inspect.
+
+\subsection{Make The Five Connections}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Microphone pin}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Connect to Nucleo}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Reason}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+3V & 3V3 & Supplies safe 3.3 V power \\
+GND & Any GND & Creates a common electrical reference \\
+SEL & Any GND & Selects the clock phase used by the working rising-edge
+setup \\
+CLK & D6 / PE9 & Receives DFSDM1\_CKOUT at 3.072 MHz \\
+DAT & D41 / PE7 & Sends PDM data into DFSDM1\_DATIN2 \\
+\end{longtable}
+
+\begin{enumerate}
+  \item Disconnect the CN1 USB cable so the board is not powered.
+  \item Place the microphone module on the breadboard with every pin in a separate row.
+  \item Use one male-to-male jumper from the 3V row to the Nucleo 3V3 female socket.
+  \item Use one jumper from the GND row to a Nucleo GND socket.
+  \item Use one jumper from the SEL row to another Nucleo GND socket.
+  \item Use one jumper from the CLK row to the D6 female socket, which is PE9.
+  \item Use one jumper from the DAT row to the D41 female socket, which is PE7.
+  \item Read every label again from the microphone end to the board end before reconnecting power.
+\end{enumerate}
+
+\subsection{Pre Power Checklist}
+
+\begin{itemize}
+\item
+  3V reaches 3V3, never 5V.
+\item
+  GND reaches GND.
+\item
+  SEL reaches GND.
+\item
+  CLK reaches the exact D6 socket.
+\item
+  DAT reaches the exact D41 socket.
+\item
+  No bare jumper ends touch a neighbouring header pin.
+\item
+  The microphone sound opening is not covered by tape or pressed against
+  the breadboard.
+\end{itemize}
+
+\section{Creating A New CubeMX Project}
+
+Create a board project rather than an MCU-only empty project. A board
+project knows about the Nucleo LEDs, button, ST-LINK virtual COM
+connection, and board support files.
+
+\begin{enumerate}
+  \item Open STM32CubeMX.
+  \item Select New Project, then open the Board Selector tab.
+  \item Type NUCLEO-H753ZI in the board search field.
+  \item Select the row for NUCLEO-H753ZI and start the project.
+  \item If CubeMX asks to initialize all peripherals with their default board modes, choose Yes.
+  \item Open System Core, then SYS, and keep the debug interface set to Serial Wire. This preserves ST-LINK debugging.
+  \item Save the project with a short name such as pdm\_week1 in a simple path such as \path{C:\STM32_Projects\pdm_week1}.
+\end{enumerate}
+
+A new project opens on Pinout \& Configuration. The large package
+picture represents the STM32H753ZITx pins. The categories on the left
+configure peripherals such as SYS, DMA, and DFSDM1.
+
+\section{Selecting PE9 And PE7 In CubeMX}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{media/image4.png}
+  \caption{Select the microcontroller functions first and then wire the matching board labels}
+  \label{fig:pin-selection}
+\end{figure}
+\FloatBarrier
+
+\subsection{Select The Clock Output Pin}
+
+\begin{enumerate}
+  \item Stay on Pinout \& Configuration and use the MCU package view.
+  \item Find PE9 on the package. The pinout search field can help locate PE9 if it is difficult to see.
+  \item Click PE9. In the function list choose DFSDM1\_CKOUT.
+  \item Confirm that PE9 becomes assigned and that CubeMX displays the DFSDM clock-output function.
+\end{enumerate}
+
+PE9 is physically available through the Nucleo black female socket
+labelled D6. The C program does not manually toggle this pin. The DFSDM
+peripheral generates the waveform after its initialization code runs.
+
+\subsection{Select The Data Input Pin}
+
+\begin{enumerate}
+  \item Find PE7 on the MCU package view.
+  \item Click PE7 and choose DFSDM1\_DATIN2.
+  \item Confirm that PE7 becomes assigned to DFSDM Channel 2 data input.
+  \item Remember that the matching Nucleo female socket is D41.
+\end{enumerate}
+
+In some CubeMX layouts, the CKOUT assignment appears only after DFSDM1
+is set to a PDM or SPI input mode with an internal clock. If
+DFSDM1\_CKOUT is not offered immediately, first open Multimedia, DFSDM1,
+select the Channel 2 PDM or SPI input with internal clock mode described
+in Section 11, and then return to the pinout to verify PE9.
+
+\subsection{Permanent Configuration Check}
+
+The .ioc file is plain text. After saving, these two entries provide a
+version-independent check that the intended MCU pins were selected:
+
+\textbf{Expected pin entries in pdm\_week1.ioc}
+
+PE7.Signal=S\_DATAIN2DFSDM1\\
+PE9.Signal=S\_CKOUTDFSDM1
+
+\section{Creating The Audio Clock}
+
+The microphone must receive a continuous clock before it can produce a
+useful DAT stream. The working setup keeps the processor and buses on
+the internal 64 MHz HSI clock. PLL2 creates a separate 12.288 MHz audio
+clock, and DFSDM divides that by four to create 3.072 MHz on PE9.
+
+\subsection{Enter The PLL2 Values}
+
+\begin{enumerate}
+  \item Open the Clock Configuration tab.
+  \item Keep HSI at 64 MHz and keep the CPU system clock at 64 MHz for this baseline.
+  \item Enable PLL2 from HSI if it is not already enabled by selecting PLL2 as the relevant audio-kernel source.
+  \item Set PLL2M to 25.
+  \item Set PLL2N to 96.
+  \item Set PLL2P to 20.
+  \item Route the PLL2P result to the audio clock used by DFSDM. In this project CubeMX records the related selection as RCC\_SAI1CLKSOURCE\_PLL2.
+  \item Confirm that CubeMX shows the DFSDM audio clock as 12.288 MHz.
+\end{enumerate}
+
+\textbf{Clock calculation}
+
+PLL2 input 64 MHz / 25 = 2.56 MHz\\
+PLL2 VCO 2.56 MHz x 96 = 245.76 MHz\\
+PLL2P output 245.76 MHz / 20 = 12.288 MHz\\
+DFSDM CKOUT 12.288 MHz / 4 = 3.072 MHz
+
+CubeMX may show many clock branches. Do not change unrelated red or grey
+fields simply to make the diagram look busy. The essential checks for
+this baseline are a 64 MHz CPU clock, a 12.288 MHz DFSDM audio clock,
+and a DFSDM output divider of four.
+
+\section{Configuring DFSDM Channel 2 And Filter 0}
+
+\subsection{Open DFSDM1}
+
+\begin{enumerate}
+  \item Return to Pinout \& Configuration.
+  \item Expand Multimedia in the left panel and select DFSDM1.
+  \item In the Mode area, enable the PDM or SPI input from Channel 2 with internal clock. CubeMX may display wording similar to PDM\_SPI\_input\_from\_ch2\_and\_internal\_clock.
+  \item Verify again that PE7 is DATIN2 and PE9 is CKOUT.
+\end{enumerate}
+
+\subsection{Channel 2 Settings}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{CubeMX setting}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Working value}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Why it is used}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Channel & DFSDM1 Channel 2 & Matches the PE7 DATIN2 signal \\
+Output clock activation & Enabled & The STM32 must clock the
+microphone \\
+Output clock source & Audio clock & Uses the 12.288 MHz PLL2-derived
+clock \\
+Output clock divider & 4 & Creates 3.072 MHz on PE9 \\
+Input multiplexer & External inputs & Reads the physical microphone DAT
+pin \\
+Data packing & Standard mode & Receives one PDM stream \\
+Pins & Same channel pins & Channel 2 uses DATIN2 \\
+Serial interface type & SPI rising edge & Matches SEL connected to GND
+in this build \\
+SPI clock & Internal & DFSDM creates CKOUT \\
+Offset & 0 & No fixed hardware offset is subtracted \\
+Right bit shift & 2 & Keeps the filtered result in a practical range \\
+\end{longtable}
+
+The words SPI rising edge describe the serial sampling behaviour of the
+DFSDM input; they do not mean that this project uses a normal SPI
+peripheral. The signal is still the microphone\textquotesingle s PDM bit
+stream.
+
+\subsection{Filter 0 Settings}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{CubeMX setting}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Working value}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Why it is used}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Regular channel & Channel 2 & Connects Filter 0 to PE7 DATIN2 \\
+Trigger & Software & The C program decides when acquisition starts \\
+Continuous conversion & Enabled & Produces an uninterrupted stream \\
+Fast mode & Enabled & Supports continuous regular conversion \\
+DMA mode & Enabled & Requests a memory transfer for each result \\
+Sinc order & SINC3 & Digital low-pass filtering for the PDM stream \\
+Filter oversampling & 64 & Changes 3.072 MHz into 48 kHz results \\
+Integrator oversampling & 1 & Adds no second rate division \\
+\end{longtable}
+
+The expected generated handles are hdfsdm1\_channel2 and
+hdfsdm1\_filter0. If CubeMX generates a different channel number, stop
+and correct the pin and regular-channel selection before writing
+application code.
+
+\section{Configuring DMA And Interrupts}
+
+\subsection{Add The DMA Request}
+
+\begin{enumerate}
+  \item While DFSDM1 is selected, open its DMA Settings tab.
+  \item Choose Add and select the request for DFSDM1 Filter 0, shown as DFSDM1\_FLT0 in the saved project.
+  \item Select DMA1 Stream 0 if CubeMX does not assign it automatically.
+  \item Enter the values in the following table.
+\end{enumerate}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{DMA setting}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Working value}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Meaning}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Request & DFSDM1\_FLT0 & Filter 0 starts each transfer \\
+DMA resource & DMA1 Stream 0 & Hardware stream used by this project \\
+Direction & Peripheral to memory & DFSDM result moves into RAM \\
+Peripheral increment & Disabled & Every read uses the same DFSDM
+register \\
+Memory increment & Enabled & Each result uses the next array position \\
+Peripheral alignment & Word & Reads one 32-bit result \\
+Memory alignment & Word & Stores one int32\_t result \\
+Mode & Circular & Restarts at buffer element zero forever \\
+Priority & High & Reduces the chance of losing audio data \\
+FIFO mode & Disabled & Matches the verified baseline \\
+\end{longtable}
+
+\subsection{Enable The Interrupt}
+
+\begin{enumerate}
+  \item Open the NVIC Settings tab for the configured peripheral or DMA.
+  \item Enable DMA1 Stream 0 global interrupt.
+  \item Keep preemption priority 0 and subpriority 0 for the verified baseline.
+\end{enumerate}
+
+DMA can write memory without an interrupt, but the half-complete and
+complete callback functions will not run unless the DMA interrupt is
+enabled. Those callbacks are how the main loop learns which half is
+ready to inspect.
+
+\section{Generating And Opening The Project}
+
+\begin{enumerate}
+  \item Select the Project Manager tab.
+  \item Enter the project name pdm\_week1 or another short name.
+  \item Choose a simple project location with write permission.
+  \item Select STM32CubeIDE as the toolchain or IDE.
+  \item Keep Generate main selected and keep user-code preservation enabled.
+  \item Save the .ioc file.
+  \item Select Generate Code.
+  \item If CubeMX requests STM32Cube FW\_H7 V1.13.0, choose Yes and let the download complete.
+  \item Choose Open Project when generation finishes. If CubeIDE asks for a workspace, select the workspace created during installation.
+\end{enumerate}
+
+CubeMX generated files contain marked regions named USER CODE BEGIN and
+USER CODE END. Add custom code inside these regions. CubeMX normally
+preserves those regions when code is regenerated from the .ioc file.
+Code placed elsewhere in a generated function may be overwritten.
+
+In CubeIDE, expand the project, then Core, then Src, and open main.c.
+Generated initialization functions such as MX\_DMA\_Init and
+MX\_DFSDM1\_Init should already exist. Do not manually rewrite those
+generated functions if the .ioc settings can produce them.
+
+\section{Adding The Working C Code}
+
+The following blocks are all of the custom acquisition logic required
+for the verified test. Add each block to the matching USER CODE region
+in main.c.
+
+\subsection{Buffer And Debug Variables}
+
+Place this block inside USER CODE BEGIN PV and USER CODE END PV:
+
+\begin{lstlisting}[caption={Custom private variables}]
+#define AUDIO_DMA_SAMPLES 1024U
+
+/* 32-byte alignment matches the Cortex-M7 cache-line size. */
+__attribute__((aligned(32)))
+int32_t audio_dma_buffer[AUDIO_DMA_SAMPLES];
+
+/* Changed by DMA callbacks, so these must be volatile. */
+volatile uint32_t audio_half_count = 0;
+volatile uint32_t audio_full_count = 0;
+volatile uint8_t audio_half_ready = 0;
+volatile uint8_t audio_full_ready = 0;
+
+/* Values inspected with the debugger. */
+volatile int32_t audio_min = 0;
+volatile int32_t audio_max = 0;
+volatile uint32_t audio_peak = 0;
+\end{lstlisting}
+
+The array has 1024 elements and each int32\_t occupies four bytes, so
+the buffer uses 4096 bytes. The 32-byte alignment matches the Cortex-M7
+cache-line size. The verified project leaves the instruction and data
+caches disabled, but the alignment keeps this DMA buffer safe for a
+later cache-aware version.
+
+volatile is essential for variables changed by interrupt callbacks. It
+tells the compiler that the value may change outside the normal
+main-loop instruction sequence.
+
+\subsection{Function Prototype}
+
+Place this declaration inside USER CODE BEGIN PFP:
+
+\begin{lstlisting}[caption={Private function prototype}]
+static void Audio_ProcessBlock(const int32_t *samples, uint32_t count);
+\end{lstlisting}
+
+\subsection{Start DFSDM And DMA}
+
+Find main. CubeMX calls MX\_GPIO\_Init, MX\_DMA\_Init, and
+MX\_DFSDM1\_Init. Immediately after those calls, place this inside USER
+CODE BEGIN 2:
+
+\begin{lstlisting}[caption={Start continuous regular conversion}]
+if (HAL_DFSDM_FilterRegularStart_DMA(&hdfsdm1_filter0,
+                                     audio_dma_buffer,
+                                     AUDIO_DMA_SAMPLES) != HAL_OK)
+{
+  Error_Handler();
+}
+\end{lstlisting}
+
+The first argument selects Filter 0. The second gives DMA the start
+address of the array. The third is the number of 32-bit elements, not a
+byte count. If the peripheral cannot start, the code enters
+Error\_Handler instead of continuing with invalid data.
+
+\subsection{Process Completed Buffer Halves}
+
+Replace the empty while loop contents inside USER CODE BEGIN WHILE with:
+
+\begin{lstlisting}[caption={Main-loop acquisition logic}]
+while (1)
+{
+  if (audio_half_ready != 0U)
+  {
+    audio_half_ready = 0U;
+    Audio_ProcessBlock(&audio_dma_buffer[0],
+                       AUDIO_DMA_SAMPLES / 2U);
+  }
+
+  if (audio_full_ready != 0U)
+  {
+    audio_full_ready = 0U;
+    Audio_ProcessBlock(&audio_dma_buffer[AUDIO_DMA_SAMPLES / 2U],
+                       AUDIO_DMA_SAMPLES / 2U);
+
+    if ((audio_full_count % 50U) == 0U)
+    {
+      BSP_LED_Toggle(LED_GREEN);
+    }
+  }
+}
+\end{lstlisting}
+
+The first condition processes samples 0 through 511. The second
+processes samples 512 through 1023. The flags are cleared before
+processing so the next interrupt can report new work. The LED block is
+only a visual activity indicator. A Nucleo board project normally
+generates BSP\_LED\_Init for the green LED; remove the LED block if the
+project was created without board support.
+
+\subsection{Process Audio And Receive DMA Callbacks}
+
+Place these functions inside USER CODE BEGIN 4 and USER CODE END 4:
+
+\begin{lstlisting}[caption={Audio block analysis function}]
+static void Audio_ProcessBlock(const int32_t *samples, uint32_t count)
+{
+  int32_t minimum = 8388607;
+  int32_t maximum = -8388608;
+  uint32_t peak = 0U;
+
+  for (uint32_t i = 0; i < count; i++)
+  {
+    int32_t sample = samples[i] >> 8;
+
+    if (sample < minimum)
+    {
+      minimum = sample;
+    }
+    if (sample > maximum)
+    {
+      maximum = sample;
+    }
+
+    uint32_t magnitude = (sample < 0)
+                       ? (uint32_t)(-sample)
+                       : (uint32_t)sample;
+    if (magnitude > peak)
+    {
+      peak = magnitude;
+    }
+  }
+
+  audio_min = minimum;
+  audio_max = maximum;
+  audio_peak = peak;
+}
+\end{lstlisting}
+
+A DFSDM regular-conversion result stores the signed filtered value in
+bits 31 through 8. The lower eight bits carry channel or status
+information. The arithmetic right shift by eight removes those lower
+bits while preserving the sign of a negative audio value.
+
+\begin{lstlisting}[caption={DMA half-complete and complete callback functions}]
+void HAL_DFSDM_FilterRegConvHalfCpltCallback(
+    DFSDM_Filter_HandleTypeDef *hdfsdm_filter)
+{
+  if (hdfsdm_filter == &hdfsdm1_filter0)
+  {
+    audio_half_count++;
+    audio_half_ready = 1U;
+  }
+}
+
+void HAL_DFSDM_FilterRegConvCpltCallback(
+    DFSDM_Filter_HandleTypeDef *hdfsdm_filter)
+{
+  if (hdfsdm_filter == &hdfsdm1_filter0)
+  {
+    audio_full_count++;
+    audio_full_ready = 1U;
+  }
+}
+\end{lstlisting}
+
+Callbacks should remain short. They only increment a counter and set a
+flag. The normal main loop performs the longer 512-sample calculation.
+This structure prevents lengthy work inside the DMA interrupt.
+
+\section{Building Programming And Debugging}
+
+\subsection{Build The Firmware}
+
+\begin{enumerate}
+  \item Connect the computer to the upper CN1 ST-LINK micro USB connector.
+  \item In CubeIDE, select the pdm\_week1 project in Project Explorer.
+  \item Save main.c with Ctrl+S. If Save All is disabled, there are simply no unsaved files.
+  \item Choose Project, then Build Project, or select the hammer icon.
+  \item Read the Console from the first error upward if the build fails. Warnings and errors at the end often come from one earlier syntax problem.
+  \item A successful build ends with no errors and creates the debug executable inside the project Debug folder.
+\end{enumerate}
+
+\subsection{Program And Resume}
+
+\begin{enumerate}
+  \item Select the bug-shaped Debug icon.
+  \item Choose the normal STM32 C/C++ Application configuration if CubeIDE asks.
+  \item Allow CubeIDE to switch to the Debug perspective.
+  \item Wait for Download verified successfully in the Console.
+  \item The processor normally stops at the beginning of main. Select Resume, the green play triangle, so the acquisition can run.
+\end{enumerate}
+
+If CubeIDE opens the STLinkUpgrade utility, update the on-board ST-LINK
+firmware once, reconnect the cable, and return to CubeIDE. Firmware
+upgrade is a maintenance step for the debugger; it does not configure
+the microphone.
+
+\subsection{Open Live Expressions}
+
+\begin{enumerate}
+  \item While the program is running, open Window, Show View, Other.
+  \item Expand Debug and select Live Expressions. Some CubeIDE layouts also expose it directly under Show View.
+  \item Add audio\_half\_count.
+  \item Add audio\_full\_count.
+  \item Add audio\_min, audio\_max, and audio\_peak.
+  \item Watch the values for several seconds, then speak or clap near the microphone.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.76\textwidth,trim=0 165bp 0 0,clip]{media/image5.png}
+  \caption{Verified result with active DMA counters and changing sound measurements}
+  \label{fig:live-values}
+\end{figure}
+\FloatBarrier
+
+\section{Proving That Real Sound Is Arriving}
+\label{sec:part1-end}
+
+Do not judge the system from only one number. Use several independent
+observations. Each observation proves a different layer of the design.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Observation}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Expected behaviour}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{What it proves}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+audio\_half\_count & Continues increasing & First-half DMA interrupts
+occur \\
+audio\_full\_count & Continues increasing & Full circular buffers
+complete \\
+audio\_min & Changes over time & Tracks the smallest signed value in
+each block \\
+audio\_max & Changes over time & Tracks the largest signed value in each
+block \\
+audio\_peak & Usually rises for speech or a clap & The changes
+correspond to acoustic sound \\
+Green user LED & Toggles about once per second & The main loop handles
+completed buffers \\
+\end{longtable}
+
+Exact amplitude numbers are not universal. They depend on distance,
+voice level, room sound, microphone orientation, and breakout-board
+construction. Look for continued change and repeatable reaction to sound
+rather than trying to match one screenshot exactly.
+
+\subsection{Layer By Layer Verification}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Checkpoint}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{What to confirm before moving on}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Power & Board power LED is on and microphone 3V is connected to 3V3 \\
+Clock route & CLK jumper reaches D6 / PE9 and CubeMX assigns
+DFSDM1\_CKOUT \\
+Data route & DAT jumper reaches D41 / PE7 and CubeMX assigns
+DFSDM1\_DATIN2 \\
+DFSDM & Channel 2 and Filter 0 use the exact settings in Section 11 \\
+DMA & DFSDM1\_FLT0 uses word alignment, memory increment, circular mode,
+and its interrupt \\
+Program state & The debugger is resumed rather than paused at main \\
+Sound response & Peak changes more during a clap or speech than during a
+quiet moment \\
+\end{longtable}
+
+Use the checkpoint table from the top downward during any future
+rebuild. Change only one layer at a time and repeat the live-value test
+after each change, so the effect of that change remains clear.
+
+% ==========================================================
+% PART II  --  FOUR CHANNELS AND USB AUDIO
+% ==========================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\textbf{Part II: Four Channels And USB Audio}}
+\begin{scopebox}
+  {\Large\bfseries\color{GuideBlue}Part II: Four Channels And USB Audio}\\[0.4em]
+  Part I proved that one microphone delivers real sound to STM32 memory.
+  Part II keeps that exact clock, DFSDM and DMA design, repeats it for
+  four microphones, starts all four filters on the same clock edge, and
+  sends the result to a computer as a normal USB microphone. Windows
+  uses its own built-in driver, and Audacity records four separate
+  tracks at 48~kHz and 16 bits.
+\end{scopebox}
+
+Work in a copy. Do not change the verified one-channel project. The
+four-channel firmware is a separate STM32CubeIDE project. The working
+copy used for the recordings in this guide is
+\texttt{pdm\_4ch\_usb\_debug} (product name ``H753 4ch Microphone R2''),
+which grew out of \texttt{pdm\_4ch\_usb\_microphone}.
+
+\begin{longtable}[]{@{}p{0.34\linewidth}p{0.36\linewidth}p{0.22\linewidth}@{}}
+\toprule
+\textbf{Milestone} & \textbf{Meaning} & \textbf{Status} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Four DFSDM filters run & Four DMA counters increase together & Verified \\
+Windows sees a microphone & CN13 enumerates as a USB audio input & Verified \\
+Four tracks in Audacity & Each microphone appears on its own channel & Verified \\
+Calibrated sound levels & Sensitivity, phase and timing measured & Not yet done \\
+\end{longtable}
+
+\section{How The Four-Channel System Works}
+\label{sec:part2-start}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{media/image6.png}
+  \caption{Four-channel signal path from the microphones to the PC}
+  \label{fig:four-channel}
+\end{figure}
+
+\subsection{One Clock, Four Data Wires}
+
+All four microphones share one clock wire from PE9, exactly as in Part I.
+Each microphone has its own data wire, and each data wire enters its own
+DFSDM channel. Each channel feeds its own filter, and each filter has its
+own DMA stream. Nothing is mixed until the processor has four completed
+blocks from the same moment in time.
+
+\subsection{Starting All Four At Once}
+
+If the four filters were started one after another in software, each
+would begin on a slightly different clock edge, and the channels would
+be offset by a few samples forever. DFSDM avoids this with a
+synchronized trigger. Filters 1, 2 and 3 are set to start when Filter 0
+starts. The code arms Filters 1, 2 and 3 first and starts Filter 0 last,
+so all four begin from the same trigger.
+
+\subsection{From Four Buffers To One Audio Stream}
+
+Each DMA stream fills a small two-half buffer of 96 samples. One half is
+48 samples, which is exactly 1~ms at 48~kHz. When a half is full, DMA
+raises an interrupt. The code waits until all four microphones have
+finished the same half. It then converts each sample to 16-bit PCM and
+writes interleaved frames into a ring buffer:
+mic~1, mic~2, mic~3, mic~4 for time 0, then all four for time 1, and so
+on. The USB code reads frames from the ring buffer.
+
+\subsection{What USB Audio Means}
+
+The USB Audio Class is a standard that every operating system already
+understands. The board describes itself to the PC as a recording device
+with four channels, 16-bit samples and a 48~kHz rate. Windows then
+loads its built-in audio driver, and any recording program can use the
+board like a webcam microphone. No Python script, serial terminal or
+custom driver is needed.
+
+USB full speed sends one packet every millisecond. One audio frame is
+four channels times two bytes, so a normal packet is
+\[
+48\ \text{frames} \times 4\ \text{channels} \times 2\ \text{bytes} = 384\ \text{bytes}.
+\]
+That is 384~kB per second, about 23~MB per minute. The microphone clock
+and the PC clock are not perfectly identical, so the firmware sometimes
+sends 47 or 49 frames instead of 48 to keep the ring buffer from slowly
+filling up or running empty. No samples are duplicated or thrown away by
+this adjustment.
+
+\section{Wiring Four Microphones}
+\label{sec:wiring4}
+
+Disconnect USB before changing any wire. Keep the Part I microphone
+exactly where it is, and add three more microphones on the breadboard.
+All connections are on the black female CN10 header.
+
+\begin{longtable}[]{@{}p{0.15\linewidth}p{0.19\linewidth}p{0.12\linewidth}p{0.16\linewidth}p{0.22\linewidth}@{}}
+\toprule
+\textbf{Signal} & \textbf{Board label / pin} & \textbf{CN10 pin} & \textbf{DFSDM} & \textbf{Filter / DMA} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Shared CLK & D6 / PE9 & 4 & CKOUT & to all four mics \\
+Mic 1 DAT & D41 / PE7 & 20 & Channel 2 & Filter 0 / Stream 0 \\
+Mic 2 DAT & D40 / PE10 & 24 & Channel 4 & Filter 1 / Stream 1 \\
+Mic 3 DAT & D39 / PE12 & 26 & Channel 5 & Filter 2 / Stream 2 \\
+Mic 4 DAT & D36 / PB10 & 32 & Channel 7 & Filter 3 / Stream 3 \\
+\end{longtable}
+
+For every microphone: 3V to 3V3, GND to the common ground, SEL to GND.
+Only the clock, power and ground are shared. The four DAT wires must
+stay separate.
+
+\begin{itemize}
+  \item Label each microphone 1 to 4 with tape. The label must match the DAT pin, because that is what decides the Audacity track.
+  \item Keep the clock wire short. It carries 3.072~MHz, and long loose wires pick up noise.
+  \item Holes that line up next to a female header are not connected to it. Every connection needs its own jumper.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.17\textheight,trim=0 0 0 300bp,clip]{media/wiring_4mics.jpg}
+  \caption{The working four-microphone circuit: four PDM boards on the
+  breadboard (left) wired to CN10 of the NUCLEO-H753ZI (right).}
+  \label{fig:wiring4}
+\end{figure}
+
+\section{Four-Channel CubeMX Settings}
+
+\textbf{Do not press Generate Code on the working four-channel project.}
+Its USB class is custom. CubeMX still lists the standard CDC (virtual
+COM port) class in the .ioc, and regenerating would overwrite the
+custom USB audio files. Use the settings below to rebuild from scratch
+or to check an existing project. If a hardware change is needed later,
+generate into a separate copy and move only the changed GPIO, clock or
+DFSDM code across.
+
+\subsection{Add The Three New Data Pins}
+
+\begin{longtable}[]{@{}p{0.20\linewidth}p{0.36\linewidth}p{0.36\linewidth}@{}}
+\toprule
+\textbf{Pin} & \textbf{CubeMX function} & \textbf{Generated signal name} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+PE9 & DFSDM1\_CKOUT (from Part I) & S\_CKOUTDFSDM1 \\
+PE7 & DFSDM1\_DATIN2 (from Part I) & S\_DATAIN2DFSDM1 \\
+PE10 & DFSDM1\_DATIN4 & S\_DATAIN4DFSDM1 \\
+PE12 & DFSDM1\_DATIN5 & S\_DATAIN5DFSDM1 \\
+PB10 & DFSDM1\_DATIN7 & S\_DATAIN7DFSDM1 \\
+\end{longtable}
+
+Click each pin in the Pinout view and choose the function from the list,
+as in Part I. PE7 and PE9 do
+not change.
+
+\subsection{Channels 4, 5 And 7}
+
+In DFSDM1, enable channels 4, 5 and 7 as PDM/SPI inputs with the
+internal clock. Give each of them the same settings as Channel 2 in
+Part I: external inputs, standard data packing, same-channel pins, SPI
+rising edge, internal SPI clock, offset 0 and right bit shift 2. The
+output clock stays on the audio clock with divider 4, so PE9 is still
+3.072~MHz.
+
+\subsection{Filters 1, 2 And 3}
+
+\begin{longtable}[]{@{}p{0.16\linewidth}p{0.15\linewidth}p{0.20\linewidth}p{0.41\linewidth}@{}}
+\toprule
+\textbf{Filter} & \textbf{Channel} & \textbf{Trigger} & \textbf{Other settings (all four filters)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Filter 0 & Channel 2 & Software & Continuous, fast mode on, DMA mode on, SINC3, oversampling 64, integrator 1 \\
+Filter 1 & Channel 4 & Synchronous & same as Filter 0 \\
+Filter 2 & Channel 5 & Synchronous & same as Filter 0 \\
+Filter 3 & Channel 7 & Synchronous & same as Filter 0 \\
+\end{longtable}
+
+The only difference between Filter 0 and the others is the trigger.
+``Synchronous'' tells Filters 1--3 to start at the moment Filter 0 is
+started by software. This is what keeps the four microphones aligned.
+
+\subsection{Four DMA Streams}
+
+Add one DMA request for each filter, using the same values as Part I:
+peripheral to memory, peripheral increment off, memory increment on,
+word and word alignment, circular mode, high priority, FIFO off.
+
+\begin{longtable}[]{@{}p{0.30\linewidth}p{0.30\linewidth}p{0.32\linewidth}@{}}
+\toprule
+\textbf{DMA request} & \textbf{Stream} & \textbf{Interrupt} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+DFSDM1\_FLT0 & DMA1 Stream 0 & enabled, priority 0 \\
+DFSDM1\_FLT1 & DMA1 Stream 1 & enabled, priority 0 \\
+DFSDM1\_FLT2 & DMA1 Stream 2 & enabled, priority 0 \\
+DFSDM1\_FLT3 & DMA1 Stream 3 & enabled, priority 0 \\
+USB OTG FS global & -- & enabled, priority 0 \\
+\end{longtable}
+
+All five interrupts use the same priority, 0. With equal priority they
+cannot interrupt each other, and the buffer code relies on that. Do not
+change one priority on its own.
+
+\subsection{USB Peripheral And Clock}
+
+\begin{enumerate}
+  \item Under Connectivity, select USB\_OTG\_FS and set the mode to Device\_Only. CubeMX assigns PA11 (DM) and PA12 (DP).
+  \item Enable Activate\_VBUS so PA9 senses when a cable is plugged into CN13.
+  \item In the Clock Configuration tab, set the USB clock source to HSI48. CubeMX should show 48~MHz for USB.
+  \item Keep the CPU at 64~MHz from HSI and PLL2P at 12.288~MHz for DFSDM, exactly as in Part I.
+\end{enumerate}
+
+CubeMX does not offer a four-channel microphone USB class. The project
+therefore uses its own class files, described in the next section.
+
+\section{The Four-Channel Firmware}
+
+The firmware is too long to type in by hand, so this section explains
+what each file does and shows the important parts. The complete files
+are in the project folder.
+
+\begin{longtable}[]{@{}p{0.38\linewidth}p{0.56\linewidth}@{}}
+\toprule
+\textbf{File} & \textbf{Job} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Core/Src/main.c & Starts clocks, DMA, DFSDM and LEDs, starts capture, then connects USB \\
+Core/Inc/audio\_capture.h & Sample rate, block size, gain and the diagnostics structure \\
+Core/Src/audio\_capture.c & DMA callbacks, four-channel alignment, DC removal, ring buffer, USB packets \\
+USB\_DEVICE/App/usbd\_pdm\_audio.c & Custom USB Audio Class 1.0 microphone (descriptors, stream on/off, packets) \\
+USB\_DEVICE/App/usb\_device.c & Registers the audio class instead of CDC and starts USB \\
+USB\_DEVICE/App/usbd\_desc.c & Device name shown in Windows \\
+USB\_DEVICE/Target/usbd\_conf.c & USB FIFO sizes and low-level USB settings \\
+\end{longtable}
+
+\subsection{Key Numbers In audio\_capture.h}
+
+\begin{lstlisting}[caption={Main settings}]
+#define AUDIO_CHANNELS          4U
+#define AUDIO_RATE_HZ           48000U
+#define AUDIO_BLOCK_FRAMES      48U   /* A DMA half-buffer lasts 1 ms. */
+#define AUDIO_DMA_FRAMES        (2U * AUDIO_BLOCK_FRAMES)
+#define AUDIO_NOMINAL_FRAMES    48U   /* Per USB full-speed frame (1 ms). */
+#define AUDIO_MAX_USB_FRAMES    49U   /* Allow independent audio/USB clocks. */
+
+/* Identical fixed gain on every channel. */
+#define AUDIO_GAIN_NUMERATOR    1
+#define AUDIO_GAIN_DENOMINATOR  4
+\end{lstlisting}
+
+To make the recording louder, change AUDIO\_GAIN\_NUMERATOR from 1 to 2,
+rebuild and reflash. Keep the same gain on all four channels so their
+levels stay comparable, and watch the clipped[] counters afterwards.
+
+\subsection{Starting Capture In The Right Order}
+
+\begin{lstlisting}[caption={Audio\_CaptureStart (simplified)}]
+/* Arm synchronized followers first. Software-start filter 0 LAST so all
+ * four filters sample the same clock edges from the very first sample. */
+static const uint8_t order[4] = {1, 2, 3, 0};
+for (uint32_t i = 0; i < 4; ++i) {
+  uint8_t ch = order[i];
+  if (HAL_DFSDM_FilterRegularStart_DMA(filters[ch], audio_dma[ch],
+                                       AUDIO_DMA_FRAMES) != HAL_OK) {
+    /* stop any filter already started and report a fault */
+    return 0;
+  }
+}
+return 1;
+\end{lstlisting}
+
+This is the four-channel version of the single
+HAL\_DFSDM\_FilterRegularStart\_DMA call in Part I. The buffer
+audio\_dma has one row of 96 samples per microphone and must stay in
+RAM\_D1 (0x24000000), because DMA1 cannot reach the DTCM RAM at
+0x20000000.
+
+\subsection{Waiting For All Four Microphones}
+
+\begin{lstlisting}[caption={Collecting one complete set of four halves}]
+static void dma_block_ready(DFSDM_Filter_HandleTypeDef *filter, uint8_t half)
+{
+  /* find which microphone (0..3) this filter belongs to */
+  audio_diag.dma_blocks[ch]++;
+  if (half != batch_half || (ready_mask & (1U << ch))) {
+    capture_fault();        /* out of order: stop rather than mix times */
+    return;
+  }
+  ready_mask |= (uint8_t)(1U << ch);
+  if (ready_mask == 0x0FU) {  /* all four microphones finished this half */
+    process_four_channels(half);
+    ready_mask = 0U;
+    batch_half ^= 1U;
+  }
+}
+
+void HAL_DFSDM_FilterRegConvHalfCpltCallback(DFSDM_Filter_HandleTypeDef *f)
+{ dma_block_ready(f, 0U); }
+void HAL_DFSDM_FilterRegConvCpltCallback(DFSDM_Filter_HandleTypeDef *f)
+{ dma_block_ready(f, 1U); }
+\end{lstlisting}
+
+ready\_mask has one bit per microphone. Only when all four bits are set
+does the code process the block. If a callback arrives twice or for the
+wrong half, the code raises a fault and sends silence, because silent
+data is easier to notice than data from four different moments.
+
+\subsection{Turning DFSDM Results Into PCM}
+
+For each sample the code does four things:
+\begin{enumerate}
+  \item \textbf{Remove the status byte.} Shift right by 8, as in Part I, to get the signed 24-bit result.
+  \item \textbf{Remove DC.} A first-order high-pass filter, $y[n] = x[n] - x[n-1] + 0.998\,y[n-1]$, removes the constant offset. Its corner is about 16~Hz.
+  \item \textbf{Apply the gain.} Multiply by the common gain (1/4 by default).
+  \item \textbf{Clip to 16 bits.} Values beyond $\pm32767$ are limited and counted in clipped[].
+\end{enumerate}
+
+The same filter and gain are used on every channel, so the four channels
+can still be compared with each other.
+
+\subsection{Connecting USB In main.c}
+
+\begin{lstlisting}[caption={USER CODE BEGIN WHILE in main.c}]
+if (!Audio_CaptureStart()) Error_Handler();
+/* Let microphone/filter startup settle before the PC can record. */
+HAL_Delay(100U);
+MX_USB_DEVICE_Init();          /* must NOT be commented out */
+
+uint32_t last_blink = HAL_GetTick();
+while (1)
+{
+  if ((uint32_t)(HAL_GetTick() - last_blink) >= 500U) {
+    last_blink = HAL_GetTick();
+    BSP_LED_Toggle(LED_GREEN);                 /* main loop alive */
+  }
+  if (usb_audio_diag.configured) BSP_LED_On(LED_YELLOW);
+  else BSP_LED_Off(LED_YELLOW);                /* Windows configured USB */
+  if (audio_diag.capture_fault || audio_diag.ring_overruns ||
+      audio_diag.usb_underruns || usb_audio_diag.transmit_errors)
+    BSP_LED_On(LED_RED);
+  else BSP_LED_Off(LED_RED);
+  /* DMA and USB interrupts do the audio work. */
+}
+\end{lstlisting}
+
+USB is started only after all four DMA streams are running, so the PC
+never opens a microphone that has no data yet. The debug copy also
+prints a short status line once per second on the CN1 virtual COM port
+(115200 baud) from the main loop. It never prints from an interrupt.
+
+\subsection{The USB Audio Class Files}
+
+usbd\_pdm\_audio.c describes the device to the PC with a 112-byte
+configuration descriptor. In plain terms it says:
+\begin{itemize}
+  \item Interface 0 controls the device: one microphone input and a mute switch.
+  \item Interface 1 carries audio. Setting 0 is idle and uses no bandwidth. Setting 1 opens one isochronous IN endpoint (0x81).
+  \item The format is four channels, 16-bit signed PCM, 48~kHz only. Requests for other rates such as 44.1~kHz are refused.
+  \item The endpoint is asynchronous with room for 49 frames (392 bytes), which allows the 47/48/49-frame adjustment.
+\end{itemize}
+
+When a recording program starts, Windows selects setting 1 and the board
+starts sending packets. When it stops, Windows returns to setting 0.
+The Windows input meter can also open the stream on its own. The channel
+names Windows shows (front left, front right, back left, back right) are
+only labels for channels 1--4. They say nothing about where the
+microphones are physically mounted.
+
+One small change was also made to ST's USB core file usbd\_core.c, so
+that the class can refuse an unsupported sample-rate request instead of
+always accepting it.
+
+\section{Building, Programming And Connecting USB}
+
+\subsection{Import And Build}
+
+\begin{enumerate}
+  \item Extract the project to a short path, for example C:\textbackslash STM32\textbackslash pdm\_4ch\_usb\_debug. Do not overwrite the one-channel project.
+  \item In CubeIDE choose File, Import, General, Existing Projects into Workspace, and select the extracted folder.
+  \item Right-click the project and choose Build Project. A successful build shows no errors in the Console. If it fails, read the first error, not the last line.
+\end{enumerate}
+
+\subsection{Program Through CN1}
+
+\begin{enumerate}
+  \item Connect only CN1 (ST-LINK) to the PC. Leave CN13 unplugged.
+  \item Click Debug, wait for Download verified successfully, then click Resume.
+  \item The green user LED should blink twice per second.
+  \item Do not pause the program or set breakpoints in the audio code while recording. Stopping the CPU stops USB.
+\end{enumerate}
+
+\subsection{Plug In CN13}
+
+\begin{enumerate}
+  \item Keep CN1 connected; it still powers the board.
+  \item Connect a USB data cable from the PC to CN13, the user USB connector near the Ethernet jack.
+  \item Windows should find a new recording device named H753 4ch Microphone R2 (or H753 4-channel PDM Microphone for the first version).
+  \item Check Settings, System, Sound, Input, or Device Manager, Sound video and game controllers.
+  \item The yellow LED turns on when Windows has configured the device.
+\end{enumerate}
+
+\section{Recording Four Channels In Audacity}
+
+\subsection{Audio Setup}
+
+\begin{longtable}[]{@{}p{0.36\linewidth}p{0.56\linewidth}@{}}
+\toprule
+\textbf{Audacity setting} & \textbf{Value} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Host & Windows WASAPI \\
+Recording device & H753 4ch Microphone R2 (not a ``loopback'' device) \\
+Recording channels & 4 \\
+Project rate & 48000 Hz \\
+Playback device & Normal laptop speakers or headphones \\
+\end{longtable}
+
+\subsection{First Test Recording}
+
+\begin{enumerate}
+  \item Record for about 20 seconds.
+  \item Speak close to microphone 1 and say ``one'', then microphone 2 and say ``two'', and so on.
+  \item Press Stop. Four waveform tracks should be visible. The track whose number you spoke should be the strongest at that moment, although the other microphones also hear it.
+  \item Use Solo on each track to listen to one microphone at a time.
+  \item Press Record and Stop again without resetting the board, to check that the stream reopens.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{media/audacity_4ch.png}
+  \caption{Four-channel recording in Audacity: one track per microphone, Actual Rate 48000~Hz. If the waveforms look flat, make the tracks taller (drag the bottom edge of a track) or zoom vertically; quiet room sound is small at full scale.}
+  \label{fig:audacity}
+\end{figure}
+
+\subsection{Saving All Four Channels}
+
+Save the Audacity project first. When exporting WAV, choose 48000~Hz and
+signed 16-bit PCM, and use the custom channel mapping to keep four
+channels. A normal stereo export mixes the four channels into two, which
+destroys the separate microphone data. Exporting each track as its own
+mono WAV also works.
+
+Recording length is limited by the PC, not by the board. At
+384~kB/s, one hour is about 1.4~GB. A standard WAV file stops at about
+4~GB (about 3 hours at this format), so longer sessions need to be split.
+
+\section{Diagnostics And Troubleshooting}
+
+\subsection{Live Expressions To Watch}
+
+Add these to Live Expressions while the program is running. Expand the
+arrays to see all four microphones.
+
+\begin{longtable}[]{@{}p{0.36\linewidth}p{0.56\linewidth}@{}}
+\toprule
+\textbf{Variable} & \textbf{Healthy behaviour} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+audio\_diag.dma\_blocks[0..3] & All increase by about 1000 per second and stay equal (a difference of one while reading is normal) \\
+audio\_diag.raw\_min/\allowbreak{}raw\_max/\allowbreak{}pcm\_peak[0..3] & Change all the time and react to speech near each mic \\
+audio\_diag.clipped[0..3] & Stay almost constant; a fast increase means the gain is too high \\
+audio\_diag.captured\_frames & Increases by about 48000 per second \\
+audio\_diag.ring\_frames & Near 192 while recording \\
+audio\_diag.ring\_overruns /\allowbreak{} usb\_underruns & Do not increase during a recording \\
+audio\_diag.capture\_fault /\allowbreak{} sync\_errors /\allowbreak{} dma\_errors & Stay 0. A fault is sticky; reset the board after fixing the cause \\
+usb\_audio\_diag.configured & 1 after Windows configures the device \\
+usb\_audio\_diag.alternate & 1 while a program is recording, 0 when idle \\
+usb\_audio\_diag.packets\_sent & Increases by 1000 per second while recording \\
+usb\_audio\_diag.incomplete\_packets & Do not increase during a recording \\
+\end{longtable}
+
+LEDs: green blinking means the main loop is running, yellow means USB is
+configured, red means a capture fault, buffer problem or USB transmit
+error. The red and green LED next to CN1 belongs to ST-LINK and has
+nothing to do with these states.
+
+\subsection{Problems Met During This Project}
+
+\begin{longtable}[]{@{}p{0.30\linewidth}p{0.30\linewidth}p{0.32\linewidth}@{}}
+\toprule
+\textbf{Symptom} & \textbf{Cause found} & \textbf{Fix} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Recording limited to short clips & First recorder stored audio in RAM and sent text over a COM port & Replaced with a USB audio class device that streams continuously \\
+CN13 does not appear as a microphone & MX\_USB\_DEVICE\_Init() had been commented out during a capture-only test & Restored the call after Audio\_CaptureStart() \\
+Windows: ``Configuration Descriptor Request Failed'' & USB enumeration did not complete & Debug copy (R2) added USB request counters, a 4-byte-aligned control buffer and serial diagnostics to trace each request \\
+USB works but microphones are unclear & Need to separate USB problems from microphone problems & Hold the blue B1 button during reset: the R2 firmware skips capture and streams silence, so USB can be tested alone \\
+\end{longtable}
+
+\subsection{Which Layer To Check}
+
+\begin{longtable}[]{@{}p{0.38\linewidth}p{0.54\linewidth}@{}}
+\toprule
+\textbf{What you see} & \textbf{Check next} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Build fails & The first compiler error and the project name \\
+No green blinking & The debugger is paused, or the code is in Error\_Handler \\
+No new device in Windows & CN13 cable carries data, CN1 powers the board, CPU is running, MX\_USB\_DEVICE\_Init() is called \\
+Configured but alternate stays 0 & The recording program is not using this device \\
+Alternate 1 but packets do not increase & USB errors and the OTG\_FS interrupt \\
+Packets increase but tracks are silent & dma\_blocks, raw\_min/raw\_max, capture\_fault, then clock, DAT pins, ground and SEL \\
+Only one track is flat & That microphone's DAT wire against the wiring table \\
+Audacity offers only 2 channels & Host must be WASAPI and channels set to 4; the firmware always offers four \\
+\end{longtable}
+
+Change one thing at a time and repeat the 20-second test after each
+change.
+
+\subsection{Known Limits}
+
+\begin{itemize}
+  \item The microphone clock comes from the internal HSI oscillator, so the exact sample rate is not calibrated. All four channels share the same clock, so they stay aligned with each other.
+  \item The SINC3 filter rolls off at high frequencies, and the DC blocker removes content below about 16~Hz.
+  \item The data cache is deliberately left off. Turning it on later needs a non-cacheable memory region or cache maintenance for the DMA buffers.
+  \item The USB identity is ST's demo vendor and product ID, which is fine for lab use but not for a product.
+  \item The recording chain has not been acoustically calibrated.
+\end{itemize}
+
+\section{Rebuild Checklist And Project Preservation}
+\label{sec:part2-end}
+
+\subsection{One Page Settings Summary}
+
+\begin{longtable}[]{@{}p{0.32\linewidth}p{0.60\linewidth}@{}}
+\toprule
+\textbf{Category} & \textbf{Verified value} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Board & NUCLEO-H753ZI / STM32H753ZITx \\
+Microphones & Four MP34DT01-M breakouts, SEL to GND \\
+CPU clock & HSI 64 MHz, instruction cache on, data cache off \\
+Audio clock & PLL2P 12.288 MHz (M=25, N=96, P=20) \\
+Microphone clock & PE9, 12.288 MHz / 4 = 3.072 MHz, shared by all four \\
+Data pins & PE7, PE10, PE12, PB10 to DFSDM channels 2, 4, 5, 7 \\
+Filters & 0--3, SINC3, OSR 64, integrator 1, continuous, fast, DMA; Filter 0 software trigger, Filters 1--3 synchronous \\
+DMA & DMA1 Streams 0--3, circular, word/word, high, interrupts priority 0 \\
+Buffers & 4 x 96 int32 in RAM\_D1, 32-byte aligned; ring 4096 frames \\
+Sample format & 48 kHz, signed 16-bit, 4 channels interleaved \\
+USB & OTG\_FS device on CN13, HSI48, USB Audio Class 1.0, 384 bytes per ms \\
+Power and programming & CN1 ST-LINK \\
+Verified output & Four separate tracks recorded in Audacity \\
+\end{longtable}
+
+\subsection{Save Enough Information For The Future}
+
+\begin{enumerate}
+  \item Keep the one-channel project and the four-channel project as separate folders and separate ZIP files.
+  \item Never press Generate Code on the four-channel project. Keep the .ioc only as a record of the hardware settings.
+  \item Keep a photograph that shows all four DAT wires and their CN10 pins, with the microphones labelled 1--4.
+  \item Save one short four-channel test recording next to the project, so a future rebuild can be compared with it.
+  \item Record the CubeIDE and STM32Cube FW H7 versions in a README file.
+\end{enumerate}
+
+% ==========================================================
+% PART III  --  MECHANICAL DESIGN AND FABRICATION
+% ==========================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\textbf{Part III: Mechanical Design And Fabrication}}
+\begin{scopebox}
+  {\Large\bfseries\color{GuideBlue}Part III: Mechanical Design And Fabrication}\\[0.4em]
+  Parts I and II produce four synchronized microphone signals. Part III
+  gives those microphones a fixed, known geometry: a 100~mm sphere that
+  holds the four microphones in a tetrahedral arrangement, a lattice stand
+  that carries the wires down to the electronics, and an enclosure whose
+  removable bottom plate holds the NUCLEO board and the breadboard. Every
+  part was modeled in SolidWorks and printed in PLA+ on a Prusa Core One.
+  The CAD files and print files are the permanent reference; this part
+  explains how they were designed so that they can be rebuilt or changed.
+\end{scopebox}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.30\textheight]{media/assembly_front.jpg}\hspace{4mm}%
+  \includegraphics[height=0.30\textheight]{media/printed_parts_top.jpg}
+  \caption{Printed prototype. Left: sphere (v1) on the stand and
+  enclosure, with the bottom plate removed. Right: the parts before
+  assembly, with one microphone housing inside the lower half of the sphere.}
+  \label{fig:mech-overview}
+\end{figure}
+
+\section{Mechanical Design Overview}
+\label{sec:mech-overview}
+
+The mechanical design had to meet six requirements.
+
+\begin{enumerate}
+  \item Hold four microphones in a tetrahedral arrangement on a sphere,
+        with no microphone at the top or bottom pole.
+  \item Expose only the small sound hole of each microphone, with no gap
+        around it that would let sound reach the membrane by another path.
+  \item Let the sphere open so that each board can be fitted and wired.
+  \item Carry the microphone wires inside the structure, from the sphere
+        down to the electronics.
+  \item Keep the NUCLEO board and breadboard reachable for debugging.
+  \item Print reliably on a desktop FDM printer with little support material.
+\end{enumerate}
+
+\begin{longtable}[]{@{}p{0.21\linewidth}p{0.29\linewidth}p{0.42\linewidth}@{}}
+\toprule
+\textbf{Part} & \textbf{CAD file} & \textbf{Function} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Sphere shell & sphere\_shell.SLDPRT & 100~mm sphere in two halves; carries the four housings and the hub \\
+Microphone housing & mic\_housing.SLDPRT & Holds one breakout board behind a 2~mm sound opening; linked into the sphere four times \\
+Housing cover & mic\_housing\_cover.SLDPRT & Clamps the board into the housing \\
+Stand & stand.SLDPRT & Lattice tower; central tube carries the wires \\
+Enclosure & box.SLDPRT & Covers the electronics; the stand is screwed to its top \\
+Bottom plate & bottom\_plate.SLDPRT & Holds the NUCLEO-H753ZI and the half-size breadboard \\
+Microphone board model & pdm\_mic\_board.SLDPRT & Reference model of the breakout board, used for fit checks \\
+\end{longtable}
+
+The wire path runs through every part: from each housing into the
+sphere, out through the 16~mm hole in the hub, down the 17~mm bore of the
+stand tube, and through the 17~mm hole in the enclosure top to the
+breadboard.
+
+\section{SolidWorks Setup And Design Rules}
+
+\subsection{Modeling Conventions}
+
+\begin{itemize}
+  \item \textbf{Units:} MMGS (millimeter, gram, second). Set this in
+        Tools, Options, Document Properties, Units before the first sketch.
+  \item \textbf{Origin:} the sphere is modeled with its center on the
+        origin. SolidWorks uses the Y axis as vertical, so the Top Plane is
+        the horizontal equator plane and the stand hub is on the $-Y$ side.
+  \item \textbf{One printed piece, one part file.} The two halves of the
+        sphere are split from one part so that they always match.
+  \item \textbf{Linked housing.} The microphone housing is its own part and
+        is inserted into the sphere (Insert, Part). A change to
+        mic\_housing.SLDPRT updates all four positions.
+  \item \textbf{Name the important features} (for example
+        \texttt{Axis\_A}, \texttt{Housing\_A}, \texttt{Hub}) so that the
+        model can be understood a year later.
+\end{itemize}
+
+\subsection{Design Rules For FDM Printing}
+
+These rules came from the test prints in this project. They assume a
+0.4~mm nozzle and PLA or PLA+.
+
+\begin{longtable}[]{@{}p{0.30\linewidth}p{0.62\linewidth}@{}}
+\toprule
+\textbf{Feature} & \textbf{Rule used in this design} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Small holes & Holes much smaller than about 1.5~mm tend to close up. The sound opening is 2.0~mm for this reason. \\
+Thin walls & Keep walls at least about 1~mm, and thicker where a wall prints at an angle. Walls of about 0.4~mm near the microphone did not print reliably. \\
+Walls around inserts & Leave several millimeters of material around a heat-set insert. The housing was enlarged so that the insert walls grew from about 1.3~mm to about 4.3~mm. \\
+Overhangs & Faces below about 45\textdegree{} from horizontal need support. Remember that a part may print tilted inside a larger part, as the housing does inside the sphere. \\
+M3 clearance hole & 3.4~mm. \\
+M3 heat-set insert hole & 4.0~mm, as used in the stand, enclosure and plate. Check the hole size on the datasheet of the inserts you buy. \\
+Pockets for bought parts & Measure the real part and add clearance. The breadboard measured 82~mm, and its pocket is 83~mm. \\
+\end{longtable}
+
+\section{Microphone Geometry}
+\label{sec:mech-geometry}
+
+The four sound openings sit at alternate corners of a cube inscribed in
+the sphere. With the sphere center at the origin and an outer radius of
+$R = 50$~mm, each opening direction is
+
+\[
+\mathbf{r} = \frac{R}{\sqrt{3}}\,(\pm 1,\ \pm 1,\ \pm 1),
+\qquad \frac{R}{\sqrt{3}} = 28.87~\text{mm},
+\]
+
+with an even number of minus signs. Every opening is then 35.3\textdegree{}
+above or below the horizontal, any two openings are 109.5\textdegree{}
+apart as seen from the center, and every pair is
+$R\sqrt{8/3} \approx 81.6$~mm apart. The table below gives the coordinates
+in the SolidWorks frame (Y vertical).
+
+\begin{table}[H]
+\centering
+\small
+\textbf{Nominal opening positions on the outer surface (SolidWorks coordinates, mm)}\\[0.4em]
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Opening} & \textbf{X} & \textbf{Y (up)} & \textbf{Z} & \textbf{Elevation} \\
+\midrule
+A & $+28.87$ & $+28.87$ & $+28.87$ & $+35.3$\textdegree \\
+B & $-28.87$ & $+28.87$ & $-28.87$ & $+35.3$\textdegree \\
+C & $+28.87$ & $-28.87$ & $-28.87$ & $-35.3$\textdegree \\
+D & $-28.87$ & $-28.87$ & $+28.87$ & $-35.3$\textdegree \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{media/tetra_geometry.png}
+  \caption{Microphone geometry. A and B are in the upper hemisphere and
+  opposite each other; C and D are in the lower hemisphere, rotated
+  90\textdegree{} from A and B.}
+  \label{fig:tetra}
+\end{figure}
+
+Two symmetries make the model simple. Turning A by 180\textdegree{} about
+the vertical (Y) axis gives B. Turning A and B by 180\textdegree{} about
+the X axis gives C and D. Section~\ref{sec:mech-sphere} uses exactly these
+two turns as circular patterns, so only one housing has to be placed by
+hand.
+
+These are the positions of the openings on the outer surface. Each
+microphone membrane sits a few millimeters further in, behind the opening,
+so the real acoustic centers are on a slightly smaller radius and must be
+measured during calibration.
+
+\section{Designing The Microphone Housing}
+\label{sec:mech-housing}
+
+The housing is the most important part of the mechanical design. It must
+hold the breakout board so that the microphone lid presses flat against
+the inside of the sphere wall, with only the sound hole exposed.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{media/housing_drawing.png}
+  \caption{Section through the microphone housing (dimensions in mm). The
+  outer side faces up. 1: inverted-pyramid flare; 2: 2.0~$\times$~2.0~mm
+  sound opening through a 1.0~mm neck; 3: 0.4~mm pad that the microphone
+  lid presses on; 4: component recess; 5: board pocket; 6: microphone.}
+  \label{fig:housing-drawing}
+\end{figure}
+
+\subsection{Measure The Breakout Board First}
+
+Measure your own board with calipers before drawing anything: board
+length and width, board thickness, the position of the sound hole in the
+microphone lid, and the height of the tallest component on the
+microphone side. On the board used here, a component next to the
+microphone and the soldered header pins are slightly taller than the
+microphone itself. The first housing ignored this, and those parts held
+the microphone away from the opening.
+
+\subsection{Build The Housing Step By Step}
+
+\begin{enumerate}
+  \item \textbf{Block.} On the Front Plane, sketch a 33~$\times$~33~mm
+        center rectangle and extrude it 10~mm. The face at 10~mm is the
+        outer face that meets the sphere.
+  \item \textbf{Board pocket.} On the back face, cut a 14.4~$\times$~13.0~mm
+        pocket 4.9~mm deep. This is the board outline plus clearance.
+        Place it so that the microphone sound hole will be on the
+        center of the block.
+  \item \textbf{Component recess.} On the floor of the pocket, cut a
+        12.4~$\times$~11.1~mm recess 1.5~mm deep. It clears the microphone
+        and its neighbors.
+  \item \textbf{Microphone pad.} Leave a 6.0~$\times$~6.8~mm pad standing
+        0.4~mm proud of the recess ceiling, centered on the sound opening.
+        The microphone lid presses on this flat pad, so the microphone is
+        always flush with the opening even though nearby parts are taller.
+  \item \textbf{Sound opening and neck.} Cut a 2.0~$\times$~2.0~mm square
+        through the pad for 1.0~mm. This solid neck keeps the walls near
+        the microphone thick enough to print.
+  \item \textbf{Flare.} From the top of the neck, cut an inverted pyramid
+        that widens to about 19~mm at the outer face. A Loft cut between a
+        2.0~mm square and a 19~mm square works well. In the sphere, the
+        same flare is continued through the sphere wall
+        (Section~\ref{sec:mech-sphere}).
+  \item \textbf{Insert holes.} Add four 3.3~mm holes, 4.5~mm deep, on a
+        21~$\times$~21~mm square around the pocket. Heat-set inserts in
+        these holes take the screws of the housing cover.
+  \item \textbf{Cover.} Model the cover (mic\_housing\_cover.SLDPRT) as a
+        plate that matches the four insert holes and presses on the back
+        of the board.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.22\textheight]{media/cad_housing_section.png}
+  \caption{SolidWorks section of the revised housing.}
+  \label{fig:housing-cad}
+\end{figure}
+
+\subsection{Test The Housing Before Printing The Sphere}
+
+Print the housing on its own first (mic\_housing\_test.STL, about
+30~minutes). Fit the board, fit the cover, and check from the outside
+that only the metal microphone lid shows through the opening, with no
+board visible around it. For a test that matches the real part, tilt the
+housing in the slicer to the angle it has inside the sphere (about
+35\textdegree), because the overhangs inside the pocket only appear when
+the housing prints at an angle.
+
+\section{Designing The Sphere}
+\label{sec:mech-sphere}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.24\textheight]{media/cad_sphere.png}
+  \caption{Sphere shell with the four microphone openings and the stand
+  hub at the bottom pole.}
+  \label{fig:sphere-cad}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Solid sphere.} On the Front Plane, sketch a half circle of
+        radius 50~mm with its center on the origin and its straight edge
+        on the vertical axis. Revolve it 360\textdegree.
+  \item \textbf{Shell.} Shell the sphere inward to a wall of about 3~mm.
+  \item \textbf{Hub.} At the bottom pole, add a 36~mm diameter boss about
+        3~mm high. Cut a 16~mm wire hole through its center, and three M3
+        clearance holes (3.4~mm, counterbored from the inside) on a 26~mm
+        circle, 120\textdegree{} apart. These match the stand top ring.
+  \item \textbf{Axis to opening A.} Make a 3D sketch with a point at
+        $(28.87, 28.87, 28.87)$, opening A in the coordinate table of
+        Section~\ref{sec:mech-geometry}. Create a
+        reference axis through the origin and this point, and a reference
+        plane normal to the axis.
+  \item \textbf{Place housing A.} Use Insert, Part to bring in
+        mic\_housing.SLDPRT. Position it so that its opening axis lies on
+        Axis A and its outer face meets the inside of the sphere wall,
+        then combine it with the shell.
+  \item \textbf{Cut the opening.} Continue the inverted-pyramid flare
+        along Axis A through the sphere wall, so the flare ends on the
+        outer surface.
+  \item \textbf{Pattern to B.} Circular pattern the housing and the cut
+        about the vertical axis, 2 instances, 360\textdegree. This places B.
+  \item \textbf{Pattern to C and D.} Circular pattern both housings about
+        the X axis, 2 instances, 360\textdegree. This places C and D.
+  \item \textbf{Joining bosses.} Inside the equator, add four bosses
+        90\textdegree{} apart with holes for the M2.5 screws that hold the
+        two halves together. Keep them clear of the housings.
+  \item \textbf{Split.} Split the body at the Top Plane (the equator) into
+        an upper and a lower half. Each half contains two housings and
+        prints with its flat cut face on the bed.
+\end{enumerate}
+
+Check the result with a section view through each axis: the board
+pocket must be reachable from the inside of the sphere, and nothing must
+block the path from the pocket to the hub.
+
+\section{Designing The Stand}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.26\textheight]{media/cad_stand.png}
+  \caption{Lattice stand.}
+  \label{fig:stand-cad}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Feet.} On the Top Plane, sketch three 20~mm circles whose
+        mounting holes (3.4~mm) lie on a 138~mm circle, 120\textdegree{}
+        apart. Extrude 2~mm. The same 138~mm circle is used on the
+        enclosure top.
+  \item \textbf{Central tube.} Extrude a 22~mm circle with a 17~mm bore up
+        the center for the full height of the stand (146~mm overall).
+  \item \textbf{Top ring.} At the top, add a 36~mm ring 8~mm high with three
+        4.0~mm insert holes on a 26~mm circle. It matches the sphere hub.
+  \item \textbf{Legs.} Loft a 10~$\times$~10~mm square section from each
+        foot to the top ring.
+  \item \textbf{Bracing.} Add three triangular rings and X-braces between
+        the legs from 5~$\times$~5~mm square bars, and fillet the joints so
+        that there are no sharp corners.
+\end{enumerate}
+
+\section{Designing The Enclosure And Bottom Plate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.22\textheight]{media/cad_box.png}
+  \caption{Electronics enclosure.}
+  \label{fig:box-cad}
+\end{figure}
+
+\subsection{Enclosure}
+
+\begin{enumerate}
+  \item Extrude a 160~$\times$~160~mm square with 8~mm corner radii to
+        48~mm, and shell it 3~mm with the bottom face removed.
+  \item Cut a 17~mm wire hole in the center of the top, in line with the
+        stand tube.
+  \item Under the top, add three 9~mm bosses with 4.0~mm insert holes on
+        the 138~mm circle used by the stand feet.
+  \item In the four corners, add 4.0~mm insert holes, 6.5~mm deep, from the
+        open bottom for the bottom plate screws.
+  \item Cut five ventilation slots (about 58~$\times$~3~mm) in two
+        opposite walls, and rounded slots for the ST-LINK and user USB
+        connectors. Place the USB slots from the board position on the
+        bottom plate, not by eye.
+  \item Keep the top face flat, with no raised features, so the enclosure
+        can print upside down without support.
+\end{enumerate}
+
+\subsection{Bottom Plate}
+
+\begin{enumerate}
+  \item Extrude a 160~$\times$~160~mm plate with 8~mm corner radii to 4~mm.
+  \item Add four 3.4~mm corner holes with 6.5~mm counterbores, matching the
+        enclosure corner inserts.
+  \item Add four standoffs (8~mm diameter, 4~mm high, 4.0~mm insert holes)
+        on the NUCLEO-144 mounting-hole pattern. Take the pattern from the
+        board drawing in UM2407 rather than measuring the board.
+  \item Add the breadboard pocket: a 2~mm wall, 6~mm high, around an
+        83.0~$\times$~54.6~mm opening.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{media/base_drawing.png}
+  \caption{Bottom plate and enclosure top (dimensions in mm). (a) 4~mm plate;
+  corner holes 3.4~mm with 6.5~mm counterbores; standoffs 8~mm diameter,
+  4~mm high, with 4.0~mm insert holes; breadboard pocket wall 2~mm thick and
+  6~mm high. (b) Enclosure 160~$\times$~160~$\times$~48~mm with 3~mm walls;
+  4.0~mm insert holes in 9~mm bosses under the top.}
+  \label{fig:base-drawing}
+\end{figure}
+
+\section{Exporting And Printing}
+
+\subsection{Export STL Files}
+
+For each part, use File, Save As, STL. In Options, set the output units to
+millimeters and the resolution to Fine. For the sphere, save the upper and
+lower halves as separate STL files. Keep the STL names the same as the
+part names (for example sphere\_shell\_top.STL) so that a print file can
+always be traced back to its model.
+
+\subsection{Slicer Settings}
+
+The parts were sliced in PrusaSlicer and printed in CaiLab PLA+ on a Prusa
+Core One with a 0.4~mm nozzle. The settings below are a good starting
+point; adjust them to your printer and filament.
+
+\begin{longtable}[]{@{}p{0.30\linewidth}p{0.62\linewidth}@{}}
+\toprule
+\textbf{Setting} & \textbf{Starting value} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Layer height & 0.2~mm for large parts; 0.15~mm or less for the microphone housing \\
+Perimeters & 3 or more, so that insert holes and the housing walls are solid \\
+Infill & 15--20\%, gyroid or grid \\
+Supports & Only where the slicer shows overhangs. Organic supports come off more cleanly but take longer to print. \\
+Removing supports & Let PLA cool before removing supports; this does not damage the part \\
+\end{longtable}
+
+\begin{longtable}[]{@{}p{0.22\linewidth}p{0.42\linewidth}p{0.26\linewidth}@{}}
+\toprule
+\textbf{Part} & \textbf{Orientation on the bed} & \textbf{Print time (Core One)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Sphere (v1) & Each half on its flat equator face & 11~h~40~min \\
+Stand & Upright, on its feet & 10~h~6~min \\
+Enclosure & Upside down, top face on the bed & 7~h~55~min \\
+Bottom plate & Flat & 3~h~35~min \\
+Housing test piece & Tilted as inside the sphere, or flat for a quick fit check & 29~min \\
+\end{longtable}
+
+The full set takes about 34 hours of printing.
+
+\section{Hardware And Assembly}
+
+\subsection{Fasteners}
+
+\begin{longtable}[]{@{}p{0.27\linewidth}p{0.36\linewidth}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Joint} & \textbf{Screw path} & \textbf{Insert location} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Sphere to stand & 3 $\times$ M3, from inside the sphere through the hub & Stand top ring \\
+Stand to enclosure & 3 $\times$ M3, down through the feet & Bosses under the enclosure top \\
+Bottom plate to enclosure & 4 $\times$ M3, up through the counterbored corners & Enclosure corners \\
+NUCLEO to bottom plate & 4 $\times$ M3, through the board & Plate standoffs \\
+Cover to housing & 4 $\times$ M3 per housing, through the cover & Housing (3.3~mm holes) \\
+Sphere halves & 4 $\times$ M2.5, through the four equator bosses & Lower half \\
+\end{longtable}
+
+Install heat-set inserts with a soldering iron and an insert tip. Use a
+temperature suited to PLA, press the insert in straight and slowly, and
+let it cool before putting load on it.
+
+\subsection{Assembly Order}
+
+\begin{enumerate}
+  \item Install all heat-set inserts.
+  \item Screw the NUCLEO-H753ZI to the bottom plate and place the
+        breadboard in its pocket.
+  \item Fit each microphone board into its housing, label it with its
+        channel number, and screw the cover on.
+  \item Route the four microphone cables through the hub, down the stand
+        tube and through the enclosure top. Leave some slack inside the
+        sphere so the halves can be opened.
+  \item Screw the stand to the enclosure top, then the sphere to the stand.
+  \item Close the sphere with the equator screws.
+  \item Wire the microphones to the breadboard as in
+        Section~\ref{sec:wiring4}, test four-channel recording, and only
+        then screw the bottom plate to the enclosure.
+\end{enumerate}
+
+\section{Design Revisions And Lessons Learned}
+\label{sec:part3-end}
+
+\begin{longtable}[]{@{}p{0.27\linewidth}p{0.65\linewidth}@{}}
+\toprule
+\textbf{Problem} & \textbf{Cause and change} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Gap around the microphone in the sphere & Inside the sphere the housing prints tilted, so the pocket ledge and ceiling become overhangs that sag. The recess was also cut only for the microphone height, while a nearby component and the soldered pins are taller. The recess was deepened around a flat pad that keeps the microphone flush. \\
+Large window showed the board & Only the sound hole in the microphone lid needs to be exposed. The window was replaced with a 2.0~$\times$~2.0~mm opening centered on the board. \\
+Thin walls near the microphone & About 0.4~mm of wall did not print reliably at an angle. A 1.0~mm solid neck was added below the flare. \\
+Insert hole broke through & The housing was enlarged from 27 to 33~mm square, so the wall around each insert grew from about 1.3 to about 4.3~mm. \\
+Breadboard did not fit & The breadboard measured 82~mm; the pocket was lengthened to 83~mm. \\
+Enclosure could not print upside down & A raised pad on the top was removed so the top face is flat. \\
+\end{longtable}
+
+\section{Where The Project Goes Next}
+
+The four-channel circuit and the printed prototype are complete. The
+revised microphone housing is being test printed before the sphere is
+reprinted with it. After that, the array moves to calibration: measuring
+each microphone's acoustic center, sensitivity, phase and timing with a
+reference sound from known directions, and then testing simple
+direction-of-arrival estimates.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{media/prototype_open.jpg}
+  \caption{The four-channel circuit on the printed bottom plate, next to the
+  open sphere with one microphone housing in place.}
+  \label{fig:prototype}
+\end{figure}
+
+\section{Reference Material}
+\begingroup
+\small
+\sloppy
+\begin{enumerate}
+  \item \textbf{STM32CubeMX product and download page}\\
+    \url{https://www.st.com/en/development-tools/stm32cubemx.html}
+  \item \textbf{STM32CubeIDE product and download page}\\
+    \url{https://www.st.com/en/development-tools/stm32cubeide}
+  \item \textbf{STM32CubeIDE installation guide UM2563}\\
+    \url{https://www.st.com/resource/en/user_manual/um2563-stm32cubeide-installation-guide-stmicroelectronics.pdf}
+  \item \textbf{NUCLEO-H753ZI product page}\\
+    \url{https://www.st.com/en/evaluation-tools/nucleo-h753zi.html}
+  \item \textbf{STM32H7 Nucleo-144 board manual UM2407}\\
+    \url{https://www.st.com/resource/en/user_manual/um2407-stm32h7-nucleo144-boards-mb1364-stmicroelectronics.pdf}
+  \item \textbf{STM32H753ZI microcontroller datasheet}\\
+    \url{https://www.st.com/resource/en/datasheet/stm32h753zi.pdf}
+  \item \textbf{STM32H742/743/753 reference manual RM0433}\\
+    \url{https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf}
+  \item \textbf{MP34DT01-M microphone datasheet}\\
+    \url{https://www.st.com/resource/en/datasheet/mp34dt01-m.pdf}
+  \item \textbf{Interfacing PDM digital microphones using STM32 - application note AN5027}\\
+    \url{https://www.st.com/resource/en/application_note/an5027-interfacing-pdm-digital-microphones-using-stm32-mcus-and-mpus-stmicroelectronics.pdf}
+  \item \textbf{USB Device Class Definition for Audio Devices 1.0}\\
+    \url{https://www.usb.org/sites/default/files/audio10.pdf}
+  \item \textbf{USB Audio Data Formats 1.0}\\
+    \url{https://www.usb.org/sites/default/files/frmts10.pdf}
+  \item \textbf{Microsoft USB Audio Class system driver}\\
+    \url{https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-audio-class-system-driver--usbaudio-sys-}
+  \item \textbf{Audacity multi-channel recording}\\
+    \url{https://manual.audacityteam.org/man/multi_channel_recording.html}
+  \item \textbf{Official STM32CubeH7 DFSDM AudioRecord example}\\
+    \url{https://github.com/STMicroelectronics/STM32CubeH7/tree/master/Projects/STM32H743I-EVAL/Examples/DFSDM/DFSDM_AudioRecord}
+\end{enumerate}
+\endgroup
+
+\subsection*{Final Note}
+
+This guide ends at a verified four-channel USB recording. The next
+stage is calibration: measuring each microphone's sensitivity, phase
+and timing once the four microphones are mounted in their final
+housing. Keep the verified project unchanged and work in a copy, as was
+done for each stage of this guide.
+
+\FloatBarrier
+\end{document}

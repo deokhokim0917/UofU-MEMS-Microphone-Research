@@ -1,0 +1,527 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+
+% Blue text marks the few items only the author can confirm.
+\newcommand{\pending}[1]{\textcolor{blue}{[To complete: #1]}}
+
+% Shows the image if it exists; otherwise a framed placeholder.
+\newcommand{\projectfigure}[2]{%
+    \IfFileExists{#1}{%
+        \includegraphics[width=\linewidth]{#1}%
+    }{%
+        \fbox{\parbox[c][35mm][c]{0.93\linewidth}{\centering\small #2}}%
+    }%
+}
+
+\begin{document}
+
+\title{Design and Development of a Four-Channel\\ MEMS Microphone Array}
+
+\author{
+    \IEEEauthorblockN{Deokho Kim}
+    \IEEEauthorblockA{
+        Department of Electrical and Computer Engineering\\
+        University of Utah Asia Campus\\
+        Incheon, Republic of Korea\\
+        u1604170@utah.edu
+    }
+}
+
+\maketitle
+
+\begin{abstract}
+This report summarizes one semester of work (ECE 3970-304 Undergraduate
+Research, Fall 2026, 3.0 credit hours) on
+a four-channel digital MEMS microphone array. A single PDM microphone was
+first brought up on an STM32 NUCLEO-H753ZI board using the on-chip digital
+filter for sigma-delta modulators. The design was then extended to four
+synchronized channels that stream to a personal computer as a standard USB
+audio input device at 48 kHz and 16 bits per channel. Four-channel recording
+was confirmed in Audacity. In parallel, a 100 mm spherical housing with four
+microphones in a tetrahedral arrangement, a lattice stand, and an
+electronics enclosure were designed in SolidWorks and 3D printed. The
+microphone housing is still being revised after fit testing, and calibration
+and acoustic testing have not yet been performed.
+\end{abstract}
+
+\begin{IEEEkeywords}
+MEMS microphones, microphone array, PDM, DFSDM, STM32, USB audio,
+spherical housing, SolidWorks
+\end{IEEEkeywords}
+
+% ==========================================================
+\section{Introduction}
+% ==========================================================
+
+\subsection{Background and Literature Review}
+
+Microelectromechanical systems (MEMS) microphones are small, inexpensive
+silicon microphones that are now standard in phones and smart speakers.
+Digital versions output a one-bit pulse-density-modulated (PDM) stream
+instead of an analog voltage, which makes it practical to connect several of
+them directly to one microcontroller. When several microphones record the
+same sound at known positions, the small differences in arrival time and
+level between channels carry information about where the sound came from.
+The broader goal of this project is a compact, low-cost four-channel array
+that can serve as a research platform for such spatial audio measurements.
+The specific question this semester was whether a four-channel, time-aligned
+recording chain and a mechanical housing that fixes the microphone geometry
+can be built from off-the-shelf parts.
+
+The geometry of a four-capsule array has a long history. Gerzon showed that
+four capsules placed on the faces of a regular tetrahedron can be combined to
+approximate a set of coincident microphones covering all directions, which
+later became the basis of the Soundfield microphone and of first-order
+Ambisonics~\cite{gerzon1975}. Four is the smallest number of points that
+spans three dimensions evenly, which is why the tetrahedron was chosen here.
+
+Rafaely developed a general framework for microphones placed on a sphere. He
+compared spatial sampling schemes and analyzed the errors caused by a finite
+number of microphones, spatial aliasing, microphone position errors, and
+noise~\cite{rafaely2005}. Two lessons from this work shaped the present
+design: the microphone positions must be accurate and known, and a rigid
+sphere affects the sound field around it, so the housing is part of the
+acoustic system rather than just a container.
+
+More recently, Corral and Rom\'an built a low-cost, 3D-printed MEMS
+microphone array that enumerates as a plug-and-play USB 2.0 audio device on
+Linux, Windows, and macOS, and released the CAD files so that other
+microphones or layouts can be studied~\cite{corral2025}. This project
+follows the same approach of a standard USB audio interface and printable
+mechanics, but uses an STM32 microcontroller and a spherical, tetrahedral
+layout.
+
+On the hardware side, STMicroelectronics describes how to connect PDM
+microphones to STM32 devices using the SPI/I2S, SAI, and DFSDM peripherals
+and how to convert the PDM stream into standard PCM audio~\cite{an5027}.
+Their gasket design note explains that the sound channel between the outer
+surface and the microphone port, together with any gasket or cavity, changes
+the frequency response and SNR of the microphone~\cite{an4427}. This is the
+reason the acoustic opening in the housing was treated carefully during the
+design revisions described in Section~\ref{sec:revisions}.
+
+\subsection{Semester Objectives}
+
+The project proposal set five milestones for 135 planned hours: (1) bring up
+one MEMS microphone on a Raspberry Pi Pico (18~h); (2) write one-channel MEMS
+code for the STM32 (54~h); (3) extend it to a four-channel STM32 microphone
+(18~h); (4) develop a MEMS calibration procedure (18~h); and (5) software
+testing and documentation (18~h). Field testing, CAD modeling and 3D
+printing, and Raspberry Pi integration were listed as optional work
+depending on time. During the semester the CAD and printing work was pulled
+forward at the request of the project advisor, Dr.~Samuel D. Bellows, because the four microphones cannot be
+calibrated or tested meaningfully until their positions are fixed by a
+housing.
+
+% ==========================================================
+\section{Methods}
+% ==========================================================
+
+\subsection{Hardware}
+
+The microphones are four Adafruit PDM MEMS microphone breakout boards
+(product 3492)~\cite{adafruit}, built around the STMicroelectronics
+MP34DT01-M, a top-port, omnidirectional digital MEMS microphone with PDM
+output in a $3 \times 4$~mm package about 1.06~mm tall~\cite{mp34dt01}.
+Each board accepts a
+1--3.25~MHz clock, runs from 1.8--3.3~V, draws about 0.6~mA, and is specified
+at 61~dB SNR and $-26$~dBFS sensitivity~\cite{adafruit}. The boards are
+about $14 \times 13$~mm, with the top-port metal microphone package near the
+center and a single sound hole in its lid.
+
+The processor board is an STM32 NUCLEO-H753ZI (STM32H753ZI, Arm
+Cortex-M7), an MB1364 Nucleo-144 board with an on-board STLINK-V3
+debugger~\cite{um2407}. The microcontroller's DFSDM peripheral~\cite{rm0433}
+performs the PDM-to-PCM filtering in hardware, so no software decimation
+library is needed. The board's ST-LINK connector (CN1) is used for power,
+programming, and debugging, and the user USB connector (CN13) carries the
+audio to the PC. All four microphones share one clock line (PE9) and have
+separate data lines (PE7, PE10, PE12, PB10) mapped to DFSDM channels 2, 4,
+5, and 7. Their SEL pins are tied to ground, and power and ground are
+common.
+
+\subsection{One-Channel Bring-Up}
+
+The STM32 work started with a single microphone so that each stage could be
+verified before adding the next. The system clock is derived from the 64~MHz
+internal oscillator, and PLL2 produces a 12.288~MHz audio clock. DFSDM
+divides this by 4 to produce the microphone clock,
+\begin{equation}
+f_\text{PDM} = \frac{12.288\ \text{MHz}}{4} = 3.072\ \text{MHz}.
+\end{equation}
+A Sinc3 filter with an oversampling ratio of 64 then produces
+\begin{equation}
+f_s = \frac{f_\text{PDM}}{\mathrm{OSR}} = \frac{3.072\ \text{MHz}}{64}
+    = 48\ \text{kHz}
+\end{equation}
+PCM samples per channel. A circular DMA stream moves each 32-bit DFSDM
+result into RAM, and half- and full-transfer interrupts let the CPU process
+one half of the buffer while DMA fills the other. Bring-up was verified in
+STM32CubeIDE Live Expressions: the DMA counters increased continuously, and
+the minimum, maximum, and peak values of the audio block changed and
+responded to speech and clapping near the microphone. This one-channel
+baseline was documented as a step-by-step guide covering CubeMX
+configuration, wiring, and verification.
+
+\subsection{Four-Channel USB Audio Firmware}
+
+The four-channel firmware uses four DFSDM filters (0--3), each with its own
+DMA stream. Filters 1--3 are armed first and filter 0 is started last, so
+DFSDM's synchronized trigger starts all four conversions on the same clock
+edge. The DMA buffer holds 96 samples per channel (two halves of 1~ms each).
+The completion callback waits until all four filters have finished the same
+half. It then extracts the signed result from bits 31:8, removes DC with a
+first-order high-pass filter (corner near 16~Hz), applies a common gain,
+saturates to 16 bits, and writes interleaved frames
+(mic~1, mic~2, mic~3, mic~4) into a 4096-frame ring buffer. If the callbacks
+arrive out of order, a sticky fault is raised and silence is sent, instead of
+silently mixing samples from different times.
+
+A custom USB Audio Class 1.0 capture interface was written on top of ST's
+USB device library, replacing the virtual COM port used earlier. The device
+appears in Windows as ``H753 4ch Microphone R2'' using the built-in
+class driver, with no custom driver. One audio frame contains
+$4 \times 2 = 8$ bytes, so at 1000 USB frames per second the nominal packet is
+\begin{equation}
+\frac{48\,000}{1000} \times 8 = 384\ \text{bytes per ms},
+\end{equation}
+or 384~kB/s (about 23~MB per minute). Because the microphone clock and the
+PC clock are not identical, the isochronous endpoint is asynchronous and
+occasionally sends 47 or 49 frames (376 or 392 bytes), based on ring-buffer
+occupancy, without resampling. Diagnostic counters (DMA blocks, clipping,
+overruns, underruns, lost packets) support debugging.
+
+\subsection{Recording Procedure}
+
+Recording uses Audacity (Windows WASAPI host, four channels, 48~kHz). To
+check that the channels are distinct and in order, the author spoke each
+microphone's number close to it in turn, confirmed four separate waveforms
+with the nearest microphone strongest, soloed each channel, and repeated a
+record--stop--record cycle without resetting the board. Exports keep all
+four channels, since a stereo export would mix them down.
+
+\subsection{Microphone Geometry}
+
+The design requirement was a tetrahedral arrangement with no microphone at
+the top or bottom pole of the sphere. Taking the sphere center as the origin,
+$z$ as vertical, and the acoustic openings on the sphere surface of radius
+$R = 50$~mm, the four nominal opening directions are the alternate corners of
+a cube,
+\begin{equation}
+\mathbf{r}_i = \frac{R}{\sqrt{3}}\,(\pm1,\ \pm1,\ \pm1)^{\mathsf{T}},
+\end{equation}
+with an even number of minus signs. Each opening is therefore
+$\pm35.3^\circ$ from the horizontal (two in the upper and two in the lower
+hemisphere), and any two microphones are $109.5^\circ$ apart as seen from
+the center. The distance between microphones $i$ and $j$ is
+\begin{equation}
+d_{ij} = \left\| \mathbf{r}_i-\mathbf{r}_j \right\|_2
+       = R\sqrt{8/3} \approx 81.6\ \text{mm}
+\end{equation}
+for every pair. These are nominal positions of the openings at the outer
+surface. Each microphone membrane sits a few millimeters inward, behind the
+port channel, so the actual acoustic centers lie on a slightly smaller
+radius and must be measured during calibration.
+
+\subsection{SolidWorks Design}
+
+All parts were modeled in SolidWorks and printed in PLA+ (CaiLab) on a
+Prusa Core One printer.
+
+\emph{Sphere.} The housing is a 100~mm hollow sphere split at the equator
+into two halves that are printed cut-face down. Each half contains two of the
+four microphone housings, so the sphere can be opened to fit and wire the
+boards. A 36~mm hub on the bottom pole carries a 16~mm wire passage (sized
+for about 16 jumper wires) and three M3 counterbored holes on a 26~mm circle
+at $120^\circ$ for mounting to the stand.
+
+\emph{Microphone housing.} Each microphone sits in a separate housing part
+that is linked into the sphere model, so a change to the housing updates all
+four positions. The current housing is a $33 \times 33$~mm block with a
+pocket that holds the breakout board, a shallow recess that clears the
+components next to the microphone, and four 3.3~mm holes for heat-set
+inserts that secure a locking cover behind the board. The microphone package
+presses against a flat pad around a $2.0 \times 2.0$~mm sound opening. This
+opening runs through a 1~mm solid neck and then widens through an inverted
+pyramid to the outer surface of the sphere.
+
+\emph{Stand.} The stand is 146~mm tall. A central tube
+(22~mm outer, 17~mm bore) carries the wires, and three lofted 10~mm legs
+spread out to 20~mm foot pads with M3 holes. Three triangular rings and
+X-braces made of $5 \times 5$~mm square bars stiffen the legs, and an 8~mm
+top ring with three heat-set insert holes matches the sphere hub.
+
+\emph{Electronics enclosure.} A $160 \times 160 \times 48$~mm box with 3~mm
+walls and 8~mm corner radii holds the NUCLEO board. It has rounded slots for
+the ST-LINK and user USB ports, five ventilation slots, and a central wire
+hole aligned with the stand tube. A 4~mm removable bottom plate is held by
+four corner screws and carries M3 standoff bosses for the NUCLEO board and a
+pocket for a half-size breadboard.
+
+\subsection{Semester Work and Effort}
+
+The course is registered for 3.0 credit hours, and the author worked about
+9 hours per week, close to the 135 hours planned in the proposal. Work
+followed roughly this order. In the first weeks, the author studied PDM and
+MEMS microphones and brought up one microphone on a Raspberry Pi Pico, which worked and
+confirmed the PDM approach before moving to the STM32. The next phase, the
+largest single block of time, was learning STM32CubeMX and CubeIDE, the
+DFSDM and DMA peripherals, and the debugger, and verifying one channel
+(completed in September 2026). The four-channel USB audio firmware followed
+in October 2026, including hardware debugging and the first Audacity
+recordings. November and early December were spent on the SolidWorks design,
+3D printing, fit testing, and housing revisions, followed by this report.
+Skills learned include embedded C on a Cortex-M7, clock and peripheral
+configuration, DMA buffering, USB audio, linked-part SolidWorks modeling, and
+design for 3D printing.
+
+% ==========================================================
+\section{Results}
+% ==========================================================
+
+\subsection{Recording Chain}
+
+The one-channel DFSDM chain was verified on hardware in September 2026. The
+four-channel firmware built without errors, enumerated in Windows as a
+four-channel USB microphone, and recorded four simultaneous 48~kHz, 16-bit
+channels in Audacity. Speaking near each microphone in turn produced the
+strongest signal on the corresponding channel, which confirms that the four data lines are separate and in the expected order.
+Fig.~\ref{fig:audacity} shows a four-track capture from the device, with
+Audacity reporting an actual rate of 48\,000~Hz.
+
+\begin{figure}[tb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/audacity_4ch.png}
+    \caption{Simultaneous four-channel recording from the NUCLEO-H753ZI USB
+    microphone in Audacity (one track per microphone, 48~kHz).}
+    \label{fig:audacity}
+\end{figure}
+
+\subsection{Mechanical Design and Fabrication}
+
+The SolidWorks models of the sphere, microphone housing, stand, enclosure,
+and bottom plate are complete, and all parts have been printed
+(Fig.~\ref{fig:housing}). Photographs of the printed prototype and the four-microphone test circuit are shown in Fig.~\ref{fig:photos}. The internal geometry of the revised microphone housing is shown in Fig.~\ref{fig:internal}. The stand, enclosure, and bottom plate fit as
+designed after one change to the breadboard pocket, and the half-size breadboard
+fits the reprinted plate. Print times on the Core One were 10~h~6~min for
+the stand, 7~h~55~min for the enclosure, 3~h~35~min for the bottom plate,
+11~h~40~min for the sphere (v1), and 29~min for a housing test piece, about
+34~h in total. The first printed sphere
+showed two problems with the microphone housing: a visible gap of blue
+circuit board around the microphone in the outer opening, and one insert
+hole that broke through its thin wall. These led to the housing revisions
+described in Section~\ref{sec:revisions}. The revised housing is being test
+printed on its own, tilted at the same angle it has inside the sphere,
+before the sphere is reprinted. Table~\ref{tab:status} summarizes the status
+of each part of the project.
+
+\begin{figure*}[tb]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/housing_isometric.png}
+    \caption{SolidWorks models of the printed parts. (a) 100~mm sphere,
+    split at the equator, with the tetrahedral microphone openings and the
+    stand hub at the bottom pole. (b) Lattice stand with central wire tube,
+    three legs, and X-braced rings. (c) Electronics enclosure with USB slots,
+    ventilation slots, and central wire hole.}
+    \label{fig:housing}
+\end{figure*}
+
+\begin{figure*}[tb]
+    \centering
+    \begin{tabular}{@{}c@{\hspace{2mm}}c@{\hspace{2mm}}c@{}}
+        \includegraphics[height=4.9cm]{figures/prototype_a.jpg} &
+        \includegraphics[height=4.9cm]{figures/prototype_b.jpg} &
+        \includegraphics[height=4.9cm]{figures/prototype_c.jpg} \\
+        \footnotesize\sffamily (a) & \footnotesize\sffamily (b) & \footnotesize\sffamily (c)
+    \end{tabular}
+    \caption{Printed prototype. (a) Sphere (v1) assembled on the lattice stand
+    and electronics enclosure, with the removable bottom plate beside it.
+    (b) NUCLEO-H753ZI and the four PDM microphone boards on the bottom plate,
+    with the open sphere showing a microphone housing. (c) Four-microphone
+    breadboard wiring: one shared clock line and four data lines.}
+    \label{fig:photos}
+\end{figure*}
+
+\begin{figure}[tb]
+    \centering
+    \includegraphics[width=0.85\linewidth]{figures/housing_section.png}
+    \caption{Section through the revised microphone housing (sphere surface
+    at the top). From the bottom: board pocket, component recess with the
+    microphone pad, 1~mm neck with the $2 \times 2$~mm sound opening, and the
+    inverted-pyramid flare to the sphere surface.}
+    \label{fig:internal}
+\end{figure}
+
+\begin{table}[tb]
+    \caption{Project Status at the End of the Semester}
+    \label{tab:status}
+    \centering
+    \small
+    \begin{tabular}{p{0.40\columnwidth} p{0.50\columnwidth}}
+        \toprule
+        \textbf{Item} & \textbf{Result} \\
+        \midrule
+        Sphere & 100~mm, two halves, printed (v1) \\
+        Microphone placement & Tetrahedral, $\pm35.3^\circ$ elevation,
+            $d_{ij}\approx81.6$~mm (nominal) \\
+        One-channel DFSDM & Verified on hardware \\
+        Four-channel USB audio & Recorded in Audacity, 48~kHz, 16-bit \\
+        Stand, box, plate & Designed and printed \\
+        Microphone housing & Revised; test print pending \\
+        Calibration & Not yet started \\
+        Acoustic evaluation & Not yet performed \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+No calibration or acoustic measurement has been made, so this report makes
+no claim about frequency response, channel matching, synchronization
+accuracy, or the acoustic effect of the sphere.
+
+% ==========================================================
+\section{Discussion}
+% ==========================================================
+
+\subsection{Progress Against Objectives}
+
+Milestones 2 (one-channel STM32 code) and 3 (four-channel STM32 microphone)
+were completed. Milestone 5 was partly completed: a 44-page build guide
+(one-channel bring-up, four-channel USB recording, and the SolidWorks
+design and 3D printing of the housing) and the firmware notes document the
+work so that others can rebuild the array, and this report documents the
+semester, but systematic software testing (long recordings, counter checks,
+repeated open and close) has not been finished. Milestone 4 (calibration)
+was deferred, and the optional CAD and 3D-printing work was done instead,
+because calibration requires the microphones to be mounted in their final
+positions. Milestone 1 (Raspberry Pi Pico) was completed: one microphone was tested successfully on the Pico before the work moved to the STM32.
+
+\subsection{Challenges and Design Revisions}
+\label{sec:revisions}
+
+\emph{Recording.} The first STM32 recorder sent RAM-buffered audio as text over a
+virtual COM port, limiting recordings to short clips. A USB audio class
+device removed the length limit and works with any recording program.
+
+\emph{Microphone opening.} The housing printed on its own fit the board
+well, but the same housing printed inside the sphere showed a gap around the
+microphone. Two causes were identified. First, inside the sphere the housing
+prints tilted by about $35^\circ$, so the ledge and the ceiling of the
+board pocket become overhangs that sag. Second, the recess behind the
+opening was cut only for the height of the microphone, while a neighboring
+component and the soldered pins are slightly taller, so they bottomed out and
+held the microphone back from the opening. The recess was deepened around a
+flat pad that keeps the microphone flush with the opening. Following the
+advisor's observation that only the small sound hole in the microphone lid
+needs to be exposed, the large rectangular window was then replaced with a
+$2.0 \times 2.0$~mm opening centered on the board, which is smaller than the
+metal lid on every side. A 1~mm solid neck was added below the pyramid
+because the earlier geometry left walls only about 0.4~mm thick near the
+microphone, too thin to print reliably at an angle. The opening size also
+follows the 3D-printing rule that holes much smaller than about 1.5~mm tend
+to close up.
+
+\emph{Insert holes.} The housing was enlarged from $27 \times 27$~mm to
+$33 \times 33$~mm while keeping the insert positions, which increased the
+wall around the corner insert holes from about 1.3~mm to about 4.3~mm.
+
+\emph{Other revisions} included the mounting hub replacing a plain 8~mm
+hole, removing sharp lattice corners and a raised lid pad that prevented
+printing the box upside down, and lengthening the breadboard pocket to
+83~mm.
+
+\subsection{Limitations and Future Work}
+
+The main limitation is that the array has not been measured acoustically.
+ST also lists the MP34DT01-M as obsolete~\cite{mp34dt01}, so a future
+version may need a current PDM microphone and a matching housing pocket.
+The microphone clock comes from the internal RC oscillator, so the absolute
+sample rate is nominal (all four channels share it), and the Sinc3 filter
+rolls off at high frequencies.
+
+The immediate next step is to print the revised housing on its own, confirm
+that the board seats fully and only the metal lid shows through the opening,
+and then reprint the sphere and assemble the full array. After that,
+calibration (milestone 4) should measure the actual acoustic center of each
+microphone, the relative sensitivity and phase of the four channels, and the
+inter-channel timing, using a reference tone from a loudspeaker at known
+directions. Acoustic evaluation can then compare recordings with and without
+the sphere, check the response of the port channel as discussed
+in~\cite{an4427}, and test simple direction-of-arrival estimates from the
+measured time differences. Measured component heights would also let the
+housing pockets be sized exactly.
+
+% ==========================================================
+\section{Conclusions}
+% ==========================================================
+
+This semester produced a working four-channel MEMS microphone recording
+chain and a complete, printed mechanical design. A single PDM microphone was
+verified on the STM32H753 with hardware DFSDM filtering and DMA, and the
+design was extended to four synchronously started channels that stream to a
+PC as a standard USB audio device at 48~kHz and 16 bits. A 100~mm sphere
+holding the four microphones in a tetrahedral layout, a lattice stand, and
+an electronics enclosure were designed in SolidWorks and printed, and the
+microphone housing was revised twice in response to fit tests. Calibration
+and acoustic evaluation remain as the next stage, once the revised housing
+is printed and the array is assembled.
+
+\section*{Acknowledgment}
+
+The author thanks Dr.~Samuel D. Bellows, Department of Electrical and Computer
+Engineering, University of Utah Asia Campus, for advising this project and
+for guidance throughout the semester.
+The author designed the system and its mechanical parts, wired, debugged,
+and tested the hardware, and printed and assembled the prototype. AI tools
+were used as a support tool for guidance.
+
+\begin{thebibliography}{00}
+
+\bibitem{gerzon1975}
+M.~A. Gerzon, ``The design of precisely coincident microphone arrays for
+stereo and surround sound,'' presented at the 50th Audio Eng. Soc. Conv.,
+London, U.K., Mar. 1975, paper L-20.
+
+\bibitem{rafaely2005}
+B.~Rafaely, ``Analysis and design of spherical microphone arrays,''
+\emph{IEEE Trans. Speech Audio Process.}, vol.~13, no.~1, pp.~135--143,
+Jan. 2005, doi: 10.1109/TSA.2004.839244.
+
+\bibitem{corral2025}
+L.~Corral and P.~E. Rom\'an, ``Design of a low-cost microphone array for
+portable multi-platform applications,'' \emph{HardwareX}, art. no. e00710,
+2025, doi: 10.1016/j.ohx.2025.e00710.
+
+\bibitem{an5027}
+STMicroelectronics, ``Interfacing PDM digital microphones using STM32 MCUs
+and MPUs,'' Application Note AN5027, Rev.~2, Jul. 2019.
+
+\bibitem{an4427}
+STMicroelectronics, ``Gasket design for optimal acoustic performance in MEMS
+microphones,'' Application Note AN4427, Rev.~2, Dec. 2016.
+
+\bibitem{adafruit}
+Adafruit Industries, ``Adafruit PDM MEMS microphone breakout,'' product
+3492. [Online]. Available: https://www.adafruit.com/product/3492
+
+\bibitem{mp34dt01}
+STMicroelectronics, ``MP34DT01-M: MEMS audio sensor omnidirectional digital
+microphone,'' Datasheet DocID026514, Rev.~3, Sep. 2014.
+
+\bibitem{um2407}
+STMicroelectronics, ``STM32H7 Nucleo-144 boards (MB1364),'' User Manual
+UM2407, Rev.~6, Apr. 2026.
+
+\bibitem{rm0433}
+STMicroelectronics, ``STM32H742, STM32H743/753 and STM32H750 Value line
+advanced Arm-based 32-bit MCUs,'' Reference Manual RM0433.
+
+\end{thebibliography}
+
+\end{document}

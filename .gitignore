@@ -1,0 +1,31 @@
+# STM32CubeIDE build output and local settings
+Debug/
+Release/
+build/
+.metadata/
+*.launch
+*.o
+*.d
+*.su
+*.cyclo
+*.map
+*.list
+
+# SolidWorks temporary and lock files
+~$*
+*.SLDBAK
+*.swbak
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Operating system files
+desktop.ini
+Thumbs.db
+.DS_Store
